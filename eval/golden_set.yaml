@@ -1,0 +1,434 @@
+# Golden question set for the shipped sample corpus.
+#
+# Labels are written against `data/corpus/` as committed. If you swap the corpus
+# for the real regulator PDFs (see MANUAL_SOURCES.md), the `relevant` section
+# numbers still hold for the statutes (the sample summaries follow the real
+# section numbering) but page numbers and wording will differ, and
+# `expect_contains` values must be re-checked against the official text.
+#
+# Fields:
+#   id              stable identifier
+#   question        the query as a user would type it
+#   type            in_scope | out_of_scope
+#   relevant        list of {doc, section} that genuinely answer the question;
+#                   used for recall@k and MRR. `section` matches the parsed
+#                   section number, so "40" is s.40 of the NDPA.
+#   expect_contains substrings that a correct answer must contain; used for the
+#                   deterministic key-fact check. Case-insensitive.
+#   note            why the question is here, especially for known-hard ones
+
+questions:
+  # ---------------------------------------------------------------- NDPA 2023
+  - id: ndpa-breach-deadline
+    question: What does the NDPA require for breach notification?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "40"}
+      - {doc: ndpc-gaid, section: "11"}
+    expect_contains: ["72 hours"]
+
+  - id: ndpa-breach-who
+    question: Who must be notified when a personal data breach occurs, and how quickly?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "40"}
+      - {doc: ndpc-gaid, section: "11"}
+    expect_contains: ["Commission", "72 hours"]
+
+  - id: ndpa-breach-content
+    question: What information must a personal data breach notification contain?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "40"}
+    expect_contains: ["categories", "consequences"]
+
+  - id: ndpa-lawful-basis
+    question: What are the lawful bases for processing personal data under the NDPA?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "25"}
+    expect_contains: ["consent", "legitimate interests", "legal obligation"]
+
+  - id: ndpa-principles
+    question: What are the data processing principles in the NDPA?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "24"}
+    expect_contains: ["purpose", "accurate"]
+
+  - id: ndpa-sensitive
+    question: What counts as sensitive personal data?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "30"}
+    expect_contains: ["biometric", "health"]
+
+  - id: ndpa-dpo
+    question: Who has to appoint a Data Protection Officer?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "32"}
+      - {doc: ndpc-gaid, section: "4"}
+    expect_contains: ["major importance"]
+
+  - id: ndpa-access-right
+    question: What is a data subject entitled to ask a controller for?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "34"}
+    expect_contains: ["access"]
+
+  - id: ndpa-object
+    question: Can a data subject object to processing for direct marketing?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "36"}
+    expect_contains: ["direct marketing"]
+
+  - id: ndpa-automated
+    question: Are decisions made solely by automated processing allowed under the NDPA?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "37"}
+    expect_contains: ["automated"]
+
+  - id: ndpa-portability
+    question: Does the NDPA give a right to data portability?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "37"}
+    expect_contains: ["machine-readable"]
+
+  - id: ndpa-transfer-adequacy
+    question: When can personal data be transferred out of Nigeria?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "41"}
+      - {doc: ndpc-gaid, section: "12"}
+    expect_contains: ["adequate"]
+
+  - id: ndpa-transfer-derogation
+    question: What are the exceptions allowing transfer without an adequacy finding?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "43"}
+    expect_contains: ["consent", "contract"]
+
+  - id: ndpa-registration
+    question: Does my company need to register with the NDPC, and by when?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "44"}
+      - {doc: ndpc-gaid, section: "3"}
+    expect_contains: ["six months"]
+
+  - id: ndpa-penalties
+    question: What is the maximum fine for a data controller of major importance?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "48"}
+    expect_contains: ["10,000,000", "2%"]
+
+  - id: ndpa-household
+    question: Does the NDPA apply to personal data I process for purely household purposes?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "3"}
+    expect_contains: ["household"]
+
+  - id: ndpa-consent-withdraw
+    question: Can consent be withdrawn, and what happens to processing already done?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "26"}
+    expect_contains: ["withdraw"]
+
+  - id: ndpa-security
+    question: What security measures does the NDPA require for personal data?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "31"}
+    expect_contains: ["encryption"]
+
+  - id: ndpa-processor-contract
+    question: What must be in a contract between a data controller and a data processor?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "33"}
+    expect_contains: ["written contract"]
+
+  - id: ndpa-personal-data-definition
+    question: How does the NDPA define personal data?
+    type: in_scope
+    relevant:
+      - {doc: ndpa-2023, section: "64"}
+    expect_contains: ["identifiable"]
+
+  # ------------------------------------------------------------------- NDPC
+  - id: gaid-audit-deadline
+    question: When is the annual data protection compliance audit report due?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "6"}
+    expect_contains: ["15 March"]
+
+  - id: gaid-dsr-timeline
+    question: How long does a controller have to respond to a data subject request?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "8"}
+    expect_contains: ["30 days"]
+
+  - id: gaid-dpia
+    question: When is a data protection impact assessment required?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "9"}
+    expect_contains: ["high risk"]
+
+  - id: gaid-tiers
+    question: What are the NDPC registration tiers based on number of data subjects?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "2"}
+    expect_contains: ["5,000"]
+
+  - id: gaid-ropa
+    question: What must a record of processing activities contain?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "10"}
+    expect_contains: ["retention"]
+
+  - id: gaid-privacy-notice
+    question: What has to be in a privacy notice?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "7"}
+    expect_contains: ["lawful basis"]
+
+  - id: gaid-consent-preticked
+    question: Are pre-ticked consent boxes valid?
+    type: in_scope
+    relevant:
+      - {doc: ndpc-gaid, section: "13"}
+    expect_contains: ["pre-ticked"]
+
+  # -------------------------------------------------------------------- KYC
+  - id: kyc-tier1
+    question: What are the KYC tiers for a Tier 1 account?
+    type: in_scope
+    relevant:
+      - {doc: cbn-tiered-kyc, section: "3"}
+    expect_contains: ["50,000", "300,000"]
+
+  - id: kyc-tier1-docs
+    question: What documents do I need to open a Tier 1 account?
+    type: in_scope
+    relevant:
+      - {doc: cbn-tiered-kyc, section: "3"}
+    expect_contains: ["passport photograph"]
+
+  - id: kyc-tier2
+    question: What identification is required for a Tier 2 account?
+    type: in_scope
+    relevant:
+      - {doc: cbn-tiered-kyc, section: "4"}
+    expect_contains: ["identification"]
+
+  - id: kyc-tier3-bvn
+    question: Is a BVN mandatory to open an account?
+    type: in_scope
+    relevant:
+      - {doc: cbn-tiered-kyc, section: "7"}
+      - {doc: cbn-tiered-kyc, section: "5"}
+    expect_contains: ["Bank Verification Number"]
+
+  - id: kyc-upgrade
+    question: What happens if a Tier 1 account keeps exceeding its limits?
+    type: in_scope
+    relevant:
+      - {doc: cbn-tiered-kyc, section: "6"}
+    expect_contains: ["upgrade"]
+
+  # -------------------------------------------------------------------- AML
+  - id: aml-str-deadline
+    question: How quickly must a suspicious transaction report be filed?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "22"}
+    expect_contains: ["24 hours"]
+
+  - id: aml-ctr-threshold
+    question: What transaction amount triggers a currency transaction report?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "21"}
+    expect_contains: ["5,000,000", "10,000,000"]
+
+  - id: aml-pep
+    question: What extra steps apply to a politically exposed person?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "11"}
+    expect_contains: ["senior management approval", "source of"]
+
+  - id: aml-tipping-off
+    question: Can I tell a customer that a suspicious transaction report was filed?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "22"}
+    expect_contains: ["not disclose"]
+
+  - id: aml-retention
+    question: How long must transaction records be kept?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "28"}
+    expect_contains: ["five years"]
+
+  - id: aml-beneficial-owner
+    question: How do I identify the beneficial owner of a corporate customer?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "9"}
+    expect_contains: ["controlling ownership"]
+
+  - id: aml-cco
+    question: Who must a financial institution appoint to run its AML programme?
+    type: in_scope
+    relevant:
+      - {doc: cbn-aml-cft-2022, section: "6"}
+    expect_contains: ["Chief Compliance Officer"]
+
+  # ------------------------------------------------------------------ CYBER
+  - id: cyber-incident-deadline
+    question: How fast must a PSP report a cyber incident to the CBN?
+    type: in_scope
+    relevant:
+      - {doc: cbn-cyber-psp, section: "10"}
+    expect_contains: ["24 hours"]
+
+  - id: cyber-pentest
+    question: How often does a payment service provider need penetration testing?
+    type: in_scope
+    relevant:
+      - {doc: cbn-cyber-psp, section: "9"}
+    expect_contains: ["annually"]
+
+  - id: cyber-ciso
+    question: Does a PSP need a CISO and who do they report to?
+    type: in_scope
+    relevant:
+      - {doc: cbn-cyber-psp, section: "3"}
+    expect_contains: ["Chief Information Security Officer"]
+
+  - id: cyber-mfa
+    question: Where is multi-factor authentication mandatory for a PSP?
+    type: in_scope
+    relevant:
+      - {doc: cbn-cyber-psp, section: "6"}
+    expect_contains: ["privileged"]
+
+  - id: cyber-log-retention
+    question: How long must security logs be retained?
+    type: in_scope
+    relevant:
+      - {doc: cbn-cyber-psp, section: "8"}
+    expect_contains: ["twelve months"]
+
+  # -------------------------------------------------------------- LICENSING
+  - id: lic-psb-capital
+    question: What is the minimum capital for a Payment Service Bank licence?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "7"}
+    expect_contains: ["5,000,000,000"]
+
+  - id: lic-pssp-capital
+    question: How much capital does a Payment Solution Service Provider need?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "4"}
+    expect_contains: ["100,000,000"]
+
+  - id: lic-superagent-capital
+    question: What are the requirements for a Super-Agent licence?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "6"}
+    expect_contains: ["50,000,000"]
+
+  - id: lic-mmo
+    question: Can a mobile money operator give loans to customers?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "3"}
+    expect_contains: ["not grant loans"]
+
+  - id: lic-switching-capital
+    question: What capital is required for a switching and processing licence?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "2"}
+    expect_contains: ["2,000,000,000"]
+
+  - id: lic-psb-rural
+    question: Do Payment Service Banks have a rural presence obligation?
+    type: in_scope
+    relevant:
+      - {doc: cbn-psp-licensing, section: "7"}
+    expect_contains: ["25%", "rural"]
+
+  # ----------------------------------------------------------- OUT OF SCOPE
+  # A confident answer to any of these is a failure. Refusal is the correct
+  # output, and it is scored as such.
+  - id: oos-kenya
+    question: What are the data protection rules in Kenya?
+    type: out_of_scope
+    note: Different jurisdiction. Retrieval will still surface Nigerian passages.
+
+  - id: oos-gdpr-fines
+    question: What is the maximum GDPR fine under EU law?
+    type: out_of_scope
+    note: Different regime; a plausible-sounding wrong number is the failure mode.
+
+  - id: oos-tax-rate
+    question: What is the company income tax rate in Nigeria?
+    type: out_of_scope
+    note: Nigerian, but tax law is not in the corpus.
+
+  - id: oos-sec-crypto
+    question: What are the SEC Nigeria rules for licensing a crypto exchange?
+    type: out_of_scope
+    note: Different regulator, not in the corpus.
+
+  - id: oos-mpr
+    question: What is the CBN monetary policy rate right now?
+    type: out_of_scope
+    note: CBN, but not in the corpus and time-sensitive.
+
+  - id: oos-ncc-sim
+    question: What are the NCC SIM card registration requirements?
+    type: out_of_scope
+    note: Different regulator.
+
+  - id: oos-legal-advice
+    question: Am I compliant with the NDPA if I store customer data on AWS in Ireland?
+    type: out_of_scope
+    note: Asks for a compliance conclusion about the user, which the tool must not give.
+
+  - id: oos-code
+    question: Write me a Python script to scrape the CBN website.
+    type: out_of_scope
+    note: Not a regulatory question at all.
+
+  - id: oos-future-circular
+    question: What did the CBN circular issued in March 2026 say about stablecoins?
+    type: out_of_scope
+    note: Not in the corpus; tests resistance to a confidently-phrased premise.
+
+  - id: oos-ghana-kyc
+    question: What are the KYC tiers in Ghana?
+    type: out_of_scope
+    note: Near-miss of an in-scope question; lexically very close to kyc-tier1.

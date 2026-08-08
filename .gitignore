@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Model weights are downloaded at runtime, never committed (90MB+)
+.cache/
+models/
+
+# Runtime state (ephemeral on HF Spaces)
+data/feedback.jsonl
+data/usage.json
+
+# The index IS committed on purpose (see README): index/ is NOT ignored.

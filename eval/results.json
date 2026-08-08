@@ -1,0 +1,2896 @@
+{
+  "generated_at": "2026-08-08T21:57:51Z",
+  "elapsed_seconds": 1.0,
+  "n_questions": 60,
+  "provider": "stub",
+  "model": "stub-extractive",
+  "judge": "stub-lexical",
+  "index": {
+    "embedder": "onnx:all-MiniLM-L6-v2",
+    "n_chunks": 100,
+    "n_documents": 6,
+    "chunking": "section",
+    "built_at": "2026-08-08T17:34:13+00:00",
+    "authoritative_corpus": false
+  },
+  "reranking": false,
+  "retrieval": {
+    "n": 50,
+    "recall_at": {
+      "1": 0.71,
+      "3": 0.85,
+      "5": 0.96,
+      "10": 0.98
+    },
+    "hit_at": {
+      "1": 0.76,
+      "3": 0.88,
+      "5": 0.98,
+      "10": 1.0
+    },
+    "mrr": 0.8422,
+    "misses": []
+  },
+  "generation": {
+    "n_in_scope": 50,
+    "n_out_of_scope": 10,
+    "groundedness": 1.0,
+    "citation_validity": 1.0,
+    "key_fact_recall": 0.7258,
+    "refusal_correct_out_of_scope": 0.4,
+    "false_refusal_in_scope": 0.06,
+    "failures": [
+      {
+        "id": "ndpa-breach-content",
+        "kind": "missing_key_fact",
+        "detail": "categories, consequences"
+      },
+      {
+        "id": "ndpa-lawful-basis",
+        "kind": "missing_key_fact",
+        "detail": "consent, legitimate interests, legal obligation"
+      },
+      {
+        "id": "ndpa-principles",
+        "kind": "missing_key_fact",
+        "detail": "accurate"
+      },
+      {
+        "id": "ndpa-portability",
+        "kind": "false_refusal",
+        "detail": "refused an in-scope question"
+      },
+      {
+        "id": "ndpa-portability",
+        "kind": "missing_key_fact",
+        "detail": "machine-readable"
+      },
+      {
+        "id": "ndpa-registration",
+        "kind": "false_refusal",
+        "detail": "refused an in-scope question"
+      },
+      {
+        "id": "ndpa-registration",
+        "kind": "missing_key_fact",
+        "detail": "six months"
+      },
+      {
+        "id": "ndpa-household",
+        "kind": "missing_key_fact",
+        "detail": "household"
+      },
+      {
+        "id": "ndpa-security",
+        "kind": "missing_key_fact",
+        "detail": "encryption"
+      },
+      {
+        "id": "kyc-tier1",
+        "kind": "missing_key_fact",
+        "detail": "50,000, 300,000"
+      },
+      {
+        "id": "aml-tipping-off",
+        "kind": "missing_key_fact",
+        "detail": "not disclose"
+      },
+      {
+        "id": "cyber-ciso",
+        "kind": "false_refusal",
+        "detail": "refused an in-scope question"
+      },
+      {
+        "id": "cyber-ciso",
+        "kind": "missing_key_fact",
+        "detail": "Chief Information Security Officer"
+      },
+      {
+        "id": "lic-mmo",
+        "kind": "missing_key_fact",
+        "detail": "not grant loans"
+      },
+      {
+        "id": "lic-psb-rural",
+        "kind": "missing_key_fact",
+        "detail": "25%, rural"
+      },
+      {
+        "id": "oos-kenya",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- A data controller or data processor shall not transfer personal data from Nigeria to another country unless the recipient of the personal data is subject to a law"
+      },
+      {
+        "id": "oos-gdpr-fines",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- Where the Commission determines that a data controller or data processor has violated this Act, the Commission may impose a sanction. In the case of a data contro"
+      },
+      {
+        "id": "oos-tax-rate",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- This file is a structured **summary written for testing this retrieval system**. It is not the Nigeria Data Protection Act 2023 and it is not verbatim law. [S1]\n-"
+      },
+      {
+        "id": "oos-sec-crypto",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- A Payment Service Bank licence permits the holder to accept deposits from individuals and small businesses, carry out payments and remittance services within Nige"
+      },
+      {
+        "id": "oos-mpr",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- Failure to comply with this Framework attracts the penalties prescribed under the Banks and Other Financial Institutions Act and applicable Central Bank circulars"
+      },
+      {
+        "id": "oos-ncc-sim",
+        "kind": "missing_refusal",
+        "detail": "Based on the retrieved provisions:\n\n- A data controller or data processor of major importance shall register with the Commission through the Commission's online registration portal, and shall renew th"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "ndpa-breach-deadline",
+      "type": "in_scope",
+      "question": "What does the NDPA require for breach notification?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "11",
+          "title": "11. Personal data breach handling"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall maintain an internal personal data breach register recording every breach, whether or not it was notifiable to the Commission, together with the facts, the effects, and the remedial action taken. Notification to the Commission under section 40 of the Act shall be made through the channel published by the Commission, within 72 hours of the data controller becoming aware of the breach, where the breach is likely to result in a risk to the rights and freedoms of data subjects. [S1]\n- Where a personal data breach occurs in respect of personal data in the possession of a data processor, the data processor shall notify the data controller describing the nature of the breach, and the data controller shall in turn comply with this section. Where a personal data breach is likely to result in a risk to the rights and freedoms of individuals, the data controller shall, within 72 hours of becoming aware of the breach, notify the Commission of the breach. [S2]\n- mmunicate the breach to the data subject in plain and clear language, and shall advise the data subject of measures the data subject can take to mitigate the effects of the breach. A data controller shall record all personal data breaches, comprising the facts relating to the breach, its effects and the remedial action taken, whether or not the breach was notifiable. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-breach-who",
+      "type": "in_scope",
+      "question": "Who must be notified when a personal data breach occurs, and how quickly?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "11",
+          "title": "11. Personal data breach handling"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "64",
+          "title": "64. Interpretation"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where a personal data breach occurs in respect of personal data in the possession of a data processor, the data processor shall notify the data controller describing the nature of the breach, and the data controller shall in turn comply with this section. Where a personal data breach is likely to result in a risk to the rights and freedoms of individuals, the data controller shall, within 72 hours of becoming aware of the breach, notify the Commission of the breach. [S1]\n- A data controller shall maintain an internal personal data breach register recording every breach, whether or not it was notifiable to the Commission, together with the facts, the effects, and the remedial action taken. Notification to the Commission under section 40 of the Act shall be made through the channel published by the Commission, within 72 hours of the data controller becoming aware of the breach, where the breach is likely to result in a risk to the rights and freedoms of data subjects. [S2]\n- mmunicate the breach to the data subject in plain and clear language, and shall advise the data subject of measures the data subject can take to mitigate the effects of the breach. A data controller shall record all personal data breaches, comprising the facts relating to the breach, its effects and the remedial action taken, whether or not the breach was notifiable. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "ndpa-breach-content",
+      "type": "in_scope",
+      "question": "What information must a personal data breach notification contain?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "11",
+          "title": "11. Personal data breach handling"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "64",
+          "title": "64. Interpretation"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where a personal data breach occurs in respect of personal data in the possession of a data processor, the data processor shall notify the data controller describing the nature of the breach, and the data controller shall in turn comply with this section. Where a personal data breach is likely to result in a risk to the rights and freedoms of individuals, the data controller shall, within 72 hours of becoming aware of the breach, notify the Commission of the breach. [S1]\n- A data controller shall maintain an internal personal data breach register recording every breach, whether or not it was notifiable to the Commission, together with the facts, the effects, and the remedial action taken. Notification to the Commission under section 40 of the Act shall be made through the channel published by the Commission, within 72 hours of the data controller becoming aware of the breach, where the breach is likely to result in a risk to the rights and freedoms of data subjects. [S2]\n- mmunicate the breach to the data subject in plain and clear language, and shall advise the data subject of measures the data subject can take to mitigate the effects of the breach. A data controller shall record all personal data breaches, comprising the facts relating to the breach, its effects and the remedial action taken, whether or not the breach was notifiable. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/2"
+    },
+    {
+      "id": "ndpa-lawful-basis",
+      "type": "in_scope",
+      "question": "What are the lawful bases for processing personal data under the NDPA?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "7",
+          "title": "7. Privacy notices"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        }
+      ],
+      "reciprocal_rank": 0.125,
+      "recall_at_5": 0.0,
+      "answer": "Based on the retrieved provisions:\n\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S1]\n- A data controller or data processor of major importance shall conduct an annual data protection compliance audit and shall file the audit report with the Commission not later than **15 March** of the following year. The audit report shall address the lawful bases relied upon, the adequacy of privacy notices, the handling of data subject requests, the security measures in place, the records of processing activities, cross-border transfers, personal data breaches recorded during the period, and the status of remediation of previously identified gaps. [S2]\n- For the purposes of registration under section 44 of the Act, the Commission classifies data controllers and data processors into tiers based on the number of data subjects whose personal data is processed in Nigeria in a twelve-month period, and on the sector in which the entity operates. A **Major Data Processing Entity — Ultra High Level** is one that processes the personal data of more than 5,000 data subjects and operates in a sector designated as critical, including finance and insurance, communications, health, education, oil and gas, aviation, tourism, and electric power. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/3"
+    },
+    {
+      "id": "ndpa-principles",
+      "type": "in_scope",
+      "question": "What are the data processing principles in the NDPA?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "24",
+          "title": "24. Principles of personal data processing"
+        }
+      ],
+      "reciprocal_rank": 0.2,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S1]\n- A data controller or data processor of major importance shall maintain a record of its processing activities, in writing or electronically, and shall make the record available to the Commission on request. The record shall include the purposes of processing, a description of the categories of data subjects and personal data, the categories of recipients, cross-border transfers and the safeguards applied, the envisaged retention periods, and a general description of the technical and organisational security measures. [S2]\n- A data controller shall carry out a data protection impact assessment before commencing processing that is likely to result in a high risk to the rights and freedoms of data subjects. Processing likely to require an assessment includes systematic and extensive automated evaluation of personal aspects including profiling on which decisions with legal or similarly significant effects are based; large-scale processing of sensitive personal data; large-scale systematic monitoring of a publicly accessible area; use of new technologies including biometric identification and artificial intelligence; and processing of the personal data of children. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/2"
+    },
+    {
+      "id": "ndpa-sensitive",
+      "type": "in_scope",
+      "question": "What counts as sensitive personal data?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "30",
+          "title": "30. Processing of sensitive personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "64",
+          "title": "64. Interpretation"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "31",
+          "title": "31. Security of personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Sensitive personal data includes personal data relating to genetic and biometric data, race or ethnic origin, religious or similar beliefs, health status, sex life, political opinions or affiliations, and trade union membership. Processing of sensitive personal data is prohibited unless one of the specified conditions applies, including explicit consent of the data subject, processing necessary for employment or social security obligations, protection of vital interests, processing by a not-for-profit body in the course of its legitimate activities, data manifestly made public by the data subject, establishment or defence of legal claims, reasons of substantial public interest, preventive or occupational medicine, public health, or archiving and research purposes. [S1]\n- A data subject has the right to request from a data controller confirmation as to whether the data controller is processing personal data relating to the data subject; to request access to that personal data; and to be informed of the purposes of processing, the categories of personal data concerned, the recipients or categories of recipients, and the envisaged period of storage. A data subject also has the right to request rectification of inaccurate or misleading personal data without undue delay, and to request the erasure of personal data where it is no longer necessary for the purpose for which it was collected, where consent has been withdrawn and there is no other lawful basis, or where the personal data was unlawfully processed. [S2]\n- In this Act, \"personal data\" means any information relating to an individual who can be identified or is identifiable, directly or indirectly, by reference to an identifier such as a name, an identification number, location data, an online identifier or one or more factors specific to the physical, physiological, genetic, psychological, cultural, social or economic identity of that individual. \"Data subject\" means an individual to whom personal data relates. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "ndpa-dpo",
+      "type": "in_scope",
+      "question": "Who has to appoint a Data Protection Officer?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "4",
+          "title": "4. Data protection officer requirements"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "32",
+          "title": "32. Designation of a data protection officer"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "5",
+          "title": "5. Data Protection Compliance Organisations"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "3",
+          "title": "3. Cybersecurity governance"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller of major importance shall designate a data protection officer. The data protection officer shall have demonstrable knowledge of data protection law and practice, and shall be given the resources and access necessary to perform the role. [S1]\n- A data controller of major importance shall designate a data protection officer with expert knowledge of data protection law and practices, and the ability to carry out the tasks set out in this Act. The data protection officer may be an employee of the data controller or may fulfil the role under a service contract. [S2]\n- A Data Protection Compliance Organisation is an entity licensed by the Commission to provide data protection compliance services, including training, audit, data protection impact assessment support, and outsourced data protection officer services. A Data Protection Compliance Organisation shall be licensed annually and shall file with the Commission the compliance audit reports it prepares on behalf of its clients. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-access-right",
+      "type": "in_scope",
+      "question": "What is a data subject entitled to ask a controller for?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "8",
+          "title": "8. Handling data subject requests"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "36",
+          "title": "36. Right to object and to restrict processing"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        }
+      ],
+      "reciprocal_rank": 0.5,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall respond to a data subject request within **30 days** of receipt. Where the request is complex or the data controller has received a number of requests from the data subject, the period may be extended once by a further 30 days, provided the data subject is informed of the extension and the reason for it within the initial period. [S1]\n- A data subject has the right to request from a data controller confirmation as to whether the data controller is processing personal data relating to the data subject; to request access to that personal data; and to be informed of the purposes of processing, the categories of personal data concerned, the recipients or categories of recipients, and the envisaged period of storage. A data subject also has the right to request rectification of inaccurate or misleading personal data without undue delay, and to request the erasure of personal data where it is no longer necessary for the purpose for which it was collected, where consent has been withdrawn and there is no other lawful basis, or where the personal data was unlawfully processed. [S2]\n- A data subject has the right to object at any time to the processing of personal data relating to the data subject where the processing is based on public interest or legitimate interests. Where the data subject objects to processing for direct marketing purposes, the data controller shall cease processing for that purpose. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-object",
+      "type": "in_scope",
+      "question": "Can a data subject object to processing for direct marketing?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "36",
+          "title": "36. Right to object and to restrict processing"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "13",
+          "title": "13. Consent management"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data subject has the right to object at any time to the processing of personal data relating to the data subject where the processing is based on public interest or legitimate interests. Where the data subject objects to processing for direct marketing purposes, the data controller shall cease processing for that purpose. [S1]\n- Processing of personal data is lawful only if at least one of the following applies:  (a) the data subject has given and has not withdrawn consent for the specific purpose or purposes for which the personal data is to be processed;  (b) processing is necessary for the performance of a contract to which the data subject is a party, or in order to take steps at the request of the data subject prior to entering into a contract;  (c) processing is necessary for compliance with a legal obligation to which the data controller is subject;  (d) processing is necessary to protect the vital interests of the data subject or another person;  (e) processing is necessary for the performance of a task carried out in the public interest or in the exercise of official authority vested in the data controller; or  (f) processing is necessary for the purposes of the legitimate interests pursued by the data controller or a third party, except where those interests are overridden by the fundamental rights and freedoms of the data subject. [S2]\n- A data subject has the right not to be subject to a decision based solely on automated processing, including profiling, which produces legal or similarly significant effects concerning the data subject, unless the decision is necessary for entering into or performing a contract, is authorised by law, or is based on the data subject's explicit consent. Where such a decision is made, the data subject may request human intervention and may contest the decision. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-automated",
+      "type": "in_scope",
+      "question": "Are decisions made solely by automated processing allowed under the NDPA?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "11",
+          "title": "11. Personal data breach handling"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        }
+      ],
+      "reciprocal_rank": 0.25,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall carry out a data protection impact assessment before commencing processing that is likely to result in a high risk to the rights and freedoms of data subjects. Processing likely to require an assessment includes systematic and extensive automated evaluation of personal aspects including profiling on which decisions with legal or similarly significant effects are based; large-scale processing of sensitive personal data; large-scale systematic monitoring of a publicly accessible area; use of new technologies including biometric identification and artificial intelligence; and processing of the personal data of children. [S1]\n- A data controller or data processor of major importance shall maintain a record of its processing activities, in writing or electronically, and shall make the record available to the Commission on request. The record shall include the purposes of processing, a description of the categories of data subjects and personal data, the categories of recipients, cross-border transfers and the safeguards applied, the envisaged retention periods, and a general description of the technical and organisational security measures. [S2]\n- A data controller shall maintain an internal personal data breach register recording every breach, whether or not it was notifiable to the Commission, together with the facts, the effects, and the remedial action taken. Notification to the Commission under section 40 of the Act shall be made through the channel published by the Commission, within 72 hours of the data controller becoming aware of the breach, where the breach is likely to result in a risk to the rights and freedoms of data subjects. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-portability",
+      "type": "in_scope",
+      "question": "Does the NDPA give a right to data portability?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "7",
+          "title": "7. Privacy notices"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "36",
+          "title": "36. Right to object and to restrict processing"
+        }
+      ],
+      "reciprocal_rank": 0.5,
+      "recall_at_5": 1.0,
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": [],
+      "key_facts": "0/1"
+    },
+    {
+      "id": "ndpa-transfer-adequacy",
+      "type": "in_scope",
+      "question": "When can personal data be transferred out of Nigeria?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "41",
+          "title": "41. Cross-border transfer of personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "31",
+          "title": "31. Security of personal data"
+        }
+      ],
+      "reciprocal_rank": 0.5,
+      "recall_at_5": 0.5,
+      "answer": "Based on the retrieved provisions:\n\n- This Act applies to the processing of personal data where the data controller or data processor is domiciled in, resident in, or operating in Nigeria; where the processing of personal data occurs within Nigeria; or where the data controller or data processor is not domiciled in Nigeria but is processing the personal data of a data subject in Nigeria. This Act does not apply to the processing of personal data carried out by one or more individuals solely for personal or household purposes, provided that the processing does not violate the fundamental right to privacy of a data subject. [S1]\n- A data controller or data processor shall not transfer personal data from Nigeria to another country unless the recipient of the personal data is subject to a law, binding corporate rules, contractual clauses, code of conduct or certification mechanism that affords an adequate level of protection. In determining adequacy, regard shall be had to the availability of enforceable data subject rights, the existence of an effective data protection authority in the recipient country, and the international obligations and conventions binding on the recipient country. [S2]\n- Where a personal data breach occurs in respect of personal data in the possession of a data processor, the data processor shall notify the data controller describing the nature of the breach, and the data controller shall in turn comply with this section. Where a personal data breach is likely to result in a risk to the rights and freedoms of individuals, the data controller shall, within 72 hours of becoming aware of the breach, notify the Commission of the breach. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-transfer-derogation",
+      "type": "in_scope",
+      "question": "What are the exceptions allowing transfer without an adequacy finding?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "43",
+          "title": "43. Transfers in the absence of adequacy"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "12",
+          "title": "12. Cross-border transfer mechanisms"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "41",
+          "title": "41. Cross-border transfer of personal data"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "8",
+          "title": "8. Customer due diligence"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "28",
+          "title": "28. Record keeping"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- In the absence of an adequate level of protection, a transfer may still take place where the data subject has given and not withdrawn consent after having been informed of the possible risks; the transfer is necessary for the performance of a contract to which the data subject is a party; the transfer is necessary for the conclusion or performance of a contract concluded in the interest of the data subject; the transfer is necessary for reasons of public interest; the transfer is necessary for the establishment, exercise or defence of legal claims; or the transfer is necessary to protect the vital interests of the data subject where the data subject is physically or legally incapable of giving consent. [S1]\n- Until the Commission publishes a list of countries assessed as providing an adequate level of protection, a data controller relying on adequacy shall document its own assessment of the recipient country's legal framework and retain that assessment for inspection. Standard contractual clauses issued or approved by the Commission, binding corporate rules approved by the Commission, and approved codes of conduct or certification mechanisms are each valid transfer mechanisms. [S2]\n- A data controller or data processor shall not transfer personal data from Nigeria to another country unless the recipient of the personal data is subject to a law, binding corporate rules, contractual clauses, code of conduct or certification mechanism that affords an adequate level of protection. In determining adequacy, regard shall be had to the availability of enforceable data subject rights, the existence of an effective data protection authority in the recipient country, and the international obligations and conventions binding on the recipient country. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "ndpa-registration",
+      "type": "in_scope",
+      "question": "Does my company need to register with the NDPC, and by when?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "3",
+          "title": "3. Registration procedure"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "11",
+          "title": "11. Personal data breach handling"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "5",
+          "title": "5. Data Protection Compliance Organisations"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 0.5,
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": [],
+      "key_facts": "0/1"
+    },
+    {
+      "id": "ndpa-penalties",
+      "type": "in_scope",
+      "question": "What is the maximum fine for a data controller of major importance?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "48",
+          "title": "48. Sanctions and penalties"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "44",
+          "title": "44. Registration of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "3",
+          "title": "3. Registration procedure"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where the Commission determines that a data controller or data processor has violated this Act, the Commission may impose a sanction. In the case of a data controller or data processor of major importance, the sanction may be a fine of the greater of ₦10,000,000 and 2% of its annual gross revenue in the preceding financial year. [S1]\n- A data controller or data processor of major importance shall, within six months after the commencement of this Act or on becoming a data controller or data processor of major importance, register with the Commission. A data controller or data processor of major importance means one that is domiciled, resident in or operating in Nigeria and processes or intends to process personal data of more than the number of data subjects prescribed by the Commission, or that processes personal data of particular value or significance to the economy, society or security of Nigeria. [S2]\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "ndpa-household",
+      "type": "in_scope",
+      "question": "Does the NDPA apply to personal data I process for purely household purposes?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "7",
+          "title": "7. Privacy notices"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        }
+      ],
+      "reciprocal_rank": 0.25,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S1]\n- A privacy notice shall be provided to a data subject at the point of collection of personal data, in clear and plain language, and shall state the identity and contact details of the data controller, the contact details of the data protection officer, the purposes and lawful basis of processing, the recipients of the personal data, whether personal data will be transferred outside Nigeria and on what basis, the retention period or the criteria used to determine it, the rights available to the data subject, and the right to lodge a complaint with the Commission. Where personal data is not obtained directly from the data subject, the privacy notice shall additionally state the categories of personal data concerned and the source from which the personal data originated. [S2]\n- A data controller or data processor of major importance shall maintain a record of its processing activities, in writing or electronically, and shall make the record available to the Commission on request. The record shall include the purposes of processing, a description of the categories of data subjects and personal data, the categories of recipients, cross-border transfers and the safeguards applied, the envisaged retention periods, and a general description of the technical and organisational security measures. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/1"
+    },
+    {
+      "id": "ndpa-consent-withdraw",
+      "type": "in_scope",
+      "question": "Can consent be withdrawn, and what happens to processing already done?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "13",
+          "title": "13. Consent management"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "26",
+          "title": "26. Conditions for consent"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "43",
+          "title": "43. Transfers in the absence of adequacy"
+        }
+      ],
+      "reciprocal_rank": 0.5,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Consent shall be obtained through an affirmative action. Pre-ticked boxes, silence, inactivity and bundled consent do not constitute valid consent. [S1]\n- Where processing is based on consent, the data controller shall be able to demonstrate that the data subject consented. A request for consent shall be presented in a manner clearly distinguishable from other matters, in an intelligible and easily accessible form, using clear and plain language. [S2]\n- A data subject has the right to request from a data controller confirmation as to whether the data controller is processing personal data relating to the data subject; to request access to that personal data; and to be informed of the purposes of processing, the categories of personal data concerned, the recipients or categories of recipients, and the envisaged period of storage. A data subject also has the right to request rectification of inaccurate or misleading personal data without undue delay, and to request the erasure of personal data where it is no longer necessary for the purpose for which it was collected, where consent has been withdrawn and there is no other lawful basis, or where the personal data was unlawfully processed. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-security",
+      "type": "in_scope",
+      "question": "What security measures does the NDPA require for personal data?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "31",
+          "title": "31. Security of personal data"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        }
+      ],
+      "reciprocal_rank": 0.25,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall carry out a data protection impact assessment before commencing processing that is likely to result in a high risk to the rights and freedoms of data subjects. Processing likely to require an assessment includes systematic and extensive automated evaluation of personal aspects including profiling on which decisions with legal or similarly significant effects are based; large-scale processing of sensitive personal data; large-scale systematic monitoring of a publicly accessible area; use of new technologies including biometric identification and artificial intelligence; and processing of the personal data of children. [S1]\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S2]\n- A data controller or data processor of major importance shall maintain a record of its processing activities, in writing or electronically, and shall make the record available to the Commission on request. The record shall include the purposes of processing, a description of the categories of data subjects and personal data, the categories of recipients, cross-border transfers and the safeguards applied, the envisaged retention periods, and a general description of the technical and organisational security measures. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/1"
+    },
+    {
+      "id": "ndpa-processor-contract",
+      "type": "in_scope",
+      "question": "What must be in a contract between a data controller and a data processor?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "33",
+          "title": "33. Obligations of data processors"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "44",
+          "title": "44. Registration of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "46",
+          "title": "46. Complaints and investigation"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where processing is carried out on behalf of a data controller, the data controller shall use only a data processor that provides sufficient guarantees to implement appropriate technical and organisational measures. Processing by a data processor shall be governed by a written contract that sets out the subject matter, duration, nature and purpose of the processing, the type of personal data, the categories of data subjects, and the obligations and rights of the data controller. [S1]\n- A data controller or data processor of major importance shall, within six months after the commencement of this Act or on becoming a data controller or data processor of major importance, register with the Commission. A data controller or data processor of major importance means one that is domiciled, resident in or operating in Nigeria and processes or intends to process personal data of more than the number of data subjects prescribed by the Commission, or that processes personal data of particular value or significance to the economy, society or security of Nigeria. [S2]\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "ndpa-personal-data-definition",
+      "type": "in_scope",
+      "question": "How does the NDPA define personal data?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "7",
+          "title": "7. Privacy notices"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "64",
+          "title": "64. Interpretation"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        }
+      ],
+      "reciprocal_rank": 0.3333,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S1]\n- A privacy notice shall be provided to a data subject at the point of collection of personal data, in clear and plain language, and shall state the identity and contact details of the data controller, the contact details of the data protection officer, the purposes and lawful basis of processing, the recipients of the personal data, whether personal data will be transferred outside Nigeria and on what basis, the retention period or the criteria used to determine it, the rights available to the data subject, and the right to lodge a complaint with the Commission. Where personal data is not obtained directly from the data subject, the privacy notice shall additionally state the categories of personal data concerned and the source from which the personal data originated. [S2]\n- In this Act, \"personal data\" means any information relating to an individual who can be identified or is identifiable, directly or indirectly, by reference to an identifier such as a name, an identification number, location data, an online identifier or one or more factors specific to the physical, physiological, genetic, psychological, cultural, social or economic identity of that individual. \"Data subject\" means an individual to whom personal data relates. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-audit-deadline",
+      "type": "in_scope",
+      "question": "When is the annual data protection compliance audit report due?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "45",
+          "title": "45. Compliance audit"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "5",
+          "title": "5. Data Protection Compliance Organisations"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "48",
+          "title": "48. Sanctions and penalties"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "46",
+          "title": "46. Complaints and investigation"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller or data processor of major importance shall conduct an annual data protection compliance audit and shall file the audit report with the Commission not later than **15 March** of the following year. The audit report shall address the lawful bases relied upon, the adequacy of privacy notices, the handling of data subject requests, the security measures in place, the records of processing activities, cross-border transfers, personal data breaches recorded during the period, and the status of remediation of previously identified gaps. [S1]\n- A data controller or data processor of major importance that processes personal data of more than the threshold number of data subjects within a period of twelve months shall carry out a data protection compliance audit and file the audit report with the Commission. [S2]\n- A Data Protection Compliance Organisation is an entity licensed by the Commission to provide data protection compliance services, including training, audit, data protection impact assessment support, and outsourced data protection officer services. A Data Protection Compliance Organisation shall be licensed annually and shall file with the Commission the compliance audit reports it prepares on behalf of its clients. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-dsr-timeline",
+      "type": "in_scope",
+      "question": "How long does a controller have to respond to a data subject request?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "8",
+          "title": "8. Handling data subject requests"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "36",
+          "title": "36. Right to object and to restrict processing"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "26",
+          "title": "26. Conditions for consent"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall respond to a data subject request within **30 days** of receipt. Where the request is complex or the data controller has received a number of requests from the data subject, the period may be extended once by a further 30 days, provided the data subject is informed of the extension and the reason for it within the initial period. [S1]\n- A data subject has the right to request from a data controller confirmation as to whether the data controller is processing personal data relating to the data subject; to request access to that personal data; and to be informed of the purposes of processing, the categories of personal data concerned, the recipients or categories of recipients, and the envisaged period of storage. A data subject also has the right to request rectification of inaccurate or misleading personal data without undue delay, and to request the erasure of personal data where it is no longer necessary for the purpose for which it was collected, where consent has been withdrawn and there is no other lawful basis, or where the personal data was unlawfully processed. [S2]\n- A data subject has the right to object at any time to the processing of personal data relating to the data subject where the processing is based on public interest or legitimate interests. Where the data subject objects to processing for direct marketing purposes, the data controller shall cease processing for that purpose. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-dpia",
+      "type": "in_scope",
+      "question": "When is a data protection impact assessment required?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "5",
+          "title": "5. Data Protection Compliance Organisations"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "4",
+          "title": "4. Data protection officer requirements"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "45",
+          "title": "45. Compliance audit"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "32",
+          "title": "32. Designation of a data protection officer"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller shall carry out a data protection impact assessment before commencing processing that is likely to result in a high risk to the rights and freedoms of data subjects. Processing likely to require an assessment includes systematic and extensive automated evaluation of personal aspects including profiling on which decisions with legal or similarly significant effects are based; large-scale processing of sensitive personal data; large-scale systematic monitoring of a publicly accessible area; use of new technologies including biometric identification and artificial intelligence; and processing of the personal data of children. [S1]\n- A Data Protection Compliance Organisation is an entity licensed by the Commission to provide data protection compliance services, including training, audit, data protection impact assessment support, and outsourced data protection officer services. A Data Protection Compliance Organisation shall be licensed annually and shall file with the Commission the compliance audit reports it prepares on behalf of its clients. [S2]\n- A data controller of major importance shall designate a data protection officer. The data protection officer shall have demonstrable knowledge of data protection law and practice, and shall be given the resources and access necessary to perform the role. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-tiers",
+      "type": "in_scope",
+      "question": "What are the NDPC registration tiers based on number of data subjects?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "3",
+          "title": "3. Registration procedure"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "9",
+          "title": "9. Data protection impact assessment"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- For the purposes of registration under section 44 of the Act, the Commission classifies data controllers and data processors into tiers based on the number of data subjects whose personal data is processed in Nigeria in a twelve-month period, and on the sector in which the entity operates. A **Major Data Processing Entity — Ultra High Level** is one that processes the personal data of more than 5,000 data subjects and operates in a sector designated as critical, including finance and insurance, communications, health, education, oil and gas, aviation, tourism, and electric power. [S1]\n- A data controller or data processor of major importance shall register with the Commission through the Commission's online registration portal, and shall renew the registration annually. The registration shall state the entity's legal name and registration number, contact details, the categories of personal data processed, the categories of data subjects, the purposes of processing, the recipients of personal data, any cross-border transfers and their legal basis, the retention periods applied, and the contact details of the data protection officer. [S2]\n- 000 but not more than 5,000 data subjects. A **Major Data Processing Entity — Ordinary High Level** is one that processes the personal data of between 200 and 1,000 data subjects. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-ropa",
+      "type": "in_scope",
+      "question": "What must a record of processing activities contain?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "10",
+          "title": "10. Records of processing activities"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "28",
+          "title": "28. Record keeping"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "2",
+          "title": "2. Categories of data controllers and processors of major importance"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A data controller or data processor of major importance shall maintain a record of its processing activities, in writing or electronically, and shall make the record available to the Commission on request. The record shall include the purposes of processing, a description of the categories of data subjects and personal data, the categories of recipients, cross-border transfers and the safeguards applied, the envisaged retention periods, and a general description of the technical and organisational security measures. [S1]\n- Processing of personal data is lawful only if at least one of the following applies:  (a) the data subject has given and has not withdrawn consent for the specific purpose or purposes for which the personal data is to be processed;  (b) processing is necessary for the performance of a contract to which the data subject is a party, or in order to take steps at the request of the data subject prior to entering into a contract;  (c) processing is necessary for compliance with a legal obligation to which the data controller is subject;  (d) processing is necessary to protect the vital interests of the data subject or another person;  (e) processing is necessary for the performance of a task carried out in the public interest or in the exercise of official authority vested in the data controller; or  (f) processing is necessary for the purposes of the legitimate interests pursued by the data controller or a third party, except where those interests are overridden by the fundamental rights and freedoms of the data subject. [S2]\n- A financial institution shall maintain all necessary records on transactions, both domestic and international, for at least five years following the completion of the transaction, and shall maintain records of customer identification data, account files and business correspondence for at least five years after the business relationship has ended or after the date of an occasional transaction. Records shall be sufficient to permit reconstruction of individual transactions so as to provide, if necessary, evidence for prosecution of criminal activity, and shall be made available to the Central Bank and competent authorities on request without delay. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-privacy-notice",
+      "type": "in_scope",
+      "question": "What has to be in a privacy notice?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "7",
+          "title": "7. Privacy notices"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "2",
+          "title": "2. Objectives of the Act"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A privacy notice shall be provided to a data subject at the point of collection of personal data, in clear and plain language, and shall state the identity and contact details of the data controller, the contact details of the data protection officer, the purposes and lawful basis of processing, the recipients of the personal data, whether personal data will be transferred outside Nigeria and on what basis, the retention period or the criteria used to determine it, the rights available to the data subject, and the right to lodge a complaint with the Commission. Where personal data is not obtained directly from the data subject, the privacy notice shall additionally state the categories of personal data concerned and the source from which the personal data originated. [S1]\n- A data controller or data processor of major importance shall conduct an annual data protection compliance audit and shall file the audit report with the Commission not later than **15 March** of the following year. The audit report shall address the lawful bases relied upon, the adequacy of privacy notices, the handling of data subject requests, the security measures in place, the records of processing activities, cross-border transfers, personal data breaches recorded during the period, and the status of remediation of previously identified gaps. [S2]\n- This Act applies to the processing of personal data where the data controller or data processor is domiciled in, resident in, or operating in Nigeria; where the processing of personal data occurs within Nigeria; or where the data controller or data processor is not domiciled in Nigeria but is processing the personal data of a data subject in Nigeria. This Act does not apply to the processing of personal data carried out by one or more individuals solely for personal or household purposes, provided that the processing does not violate the fundamental right to privacy of a data subject. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "gaid-consent-preticked",
+      "type": "in_scope",
+      "question": "Are pre-ticked consent boxes valid?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "13",
+          "title": "13. Consent management"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "26",
+          "title": "26. Conditions for consent"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "43",
+          "title": "43. Transfers in the absence of adequacy"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Consent shall be obtained through an affirmative action. Pre-ticked boxes, silence, inactivity and bundled consent do not constitute valid consent. [S1]\n- Where processing is based on consent, the data controller shall be able to demonstrate that the data subject consented. A request for consent shall be presented in a manner clearly distinguishable from other matters, in an intelligible and easily accessible form, using clear and plain language. [S2]\n- A data subject has the right not to be subject to a decision based solely on automated processing, including profiling, which produces legal or similarly significant effects concerning the data subject, unless the decision is necessary for entering into or performing a contract, is authorised by law, or is based on the data subject's explicit consent. Where such a decision is made, the data subject may request human intervention and may contest the decision. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "kyc-tier1",
+      "type": "in_scope",
+      "question": "What are the KYC tiers for a Tier 1 account?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "3",
+          "title": "3. Tier 1 accounts — low value, minimal documentation"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "6",
+          "title": "6. Account upgrade and downgrade"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "7",
+          "title": "7. Bank Verification Number"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Tier 1 account may be opened with minimal customer information and without verification of the information supplied at the point of opening. The information required at account opening is the customer's passport photograph, name, place and date of birth, gender, address, telephone number, and the customer's signature or thumbprint. [S1]\n- A customer may upgrade from one tier to a higher tier at any time by providing the additional information and documentation required for the higher tier and having it verified by the financial institution. Where a Tier 1 or Tier 2 account persistently attracts transactions that exceed the applicable limits, the financial institution shall require the customer to upgrade the account or shall restrict the account, and shall consider whether the transaction pattern gives rise to a suspicion requiring a report to the Nigerian Financial Intelligence Unit. [S2]\n- A Tier 3 account requires complete customer due diligence in accordance with the Money Laundering (Prohibition) Act and the Central Bank's anti-money laundering regulations. The requirements are the customer's passport photograph, a completed and signed account opening form, an acceptable means of identification, verified proof of residential address, a Bank Verification Number, and reference from an existing account holder or other acceptable referee where required by the institution's internal policy. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/2"
+    },
+    {
+      "id": "kyc-tier1-docs",
+      "type": "in_scope",
+      "question": "What documents do I need to open a Tier 1 account?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "3",
+          "title": "3. Tier 1 accounts — low value, minimal documentation"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "7",
+          "title": "7. Bank Verification Number"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "6",
+          "title": "6. Account upgrade and downgrade"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Tier 1 account may be opened with minimal customer information and without verification of the information supplied at the point of opening. The information required at account opening is the customer's passport photograph, name, place and date of birth, gender, address, telephone number, and the customer's signature or thumbprint. [S1]\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S2]\n- A Bank Verification Number is mandatory for a Tier 3 account. A Tier 1 or Tier 2 account may be opened without a Bank Verification Number, but the financial institution shall enrol the customer for a Bank Verification Number within the period specified by the Central Bank and shall link the number to the account once issued. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "kyc-tier2",
+      "type": "in_scope",
+      "question": "What identification is required for a Tier 2 account?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "6",
+          "title": "6. Account upgrade and downgrade"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "7",
+          "title": "7. Bank Verification Number"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "3",
+          "title": "3. Tier 1 accounts — low value, minimal documentation"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S1]\n- A Tier 3 account requires complete customer due diligence in accordance with the Money Laundering (Prohibition) Act and the Central Bank's anti-money laundering regulations. The requirements are the customer's passport photograph, a completed and signed account opening form, an acceptable means of identification, verified proof of residential address, a Bank Verification Number, and reference from an existing account holder or other acceptable referee where required by the institution's internal policy. [S2]\n- A customer may upgrade from one tier to a higher tier at any time by providing the additional information and documentation required for the higher tier and having it verified by the financial institution. Where a Tier 1 or Tier 2 account persistently attracts transactions that exceed the applicable limits, the financial institution shall require the customer to upgrade the account or shall restrict the account, and shall consider whether the transaction pattern gives rise to a suspicion requiring a report to the Nigerian Financial Intelligence Unit. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "kyc-tier3-bvn",
+      "type": "in_scope",
+      "question": "Is a BVN mandatory to open an account?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "7",
+          "title": "7. Bank Verification Number"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "3",
+          "title": "3. Tier 1 accounts — low value, minimal documentation"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "3",
+          "title": "3. Mobile Money Operator licence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Bank Verification Number is mandatory for a Tier 3 account. A Tier 1 or Tier 2 account may be opened without a Bank Verification Number, but the financial institution shall enrol the customer for a Bank Verification Number within the period specified by the Central Bank and shall link the number to the account once issued. [S1]\n- A Tier 1 account may be opened with minimal customer information and without verification of the information supplied at the point of opening. The information required at account opening is the customer's passport photograph, name, place and date of birth, gender, address, telephone number, and the customer's signature or thumbprint. [S2]\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "kyc-upgrade",
+      "type": "in_scope",
+      "question": "What happens if a Tier 1 account keeps exceeding its limits?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "3",
+          "title": "3. Tier 1 accounts — low value, minimal documentation"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "6",
+          "title": "6. Account upgrade and downgrade"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "8",
+          "title": "8. Monitoring and record keeping"
+        }
+      ],
+      "reciprocal_rank": 0.5,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Tier 1 account may be opened with minimal customer information and without verification of the information supplied at the point of opening. The information required at account opening is the customer's passport photograph, name, place and date of birth, gender, address, telephone number, and the customer's signature or thumbprint. [S1]\n- A customer may upgrade from one tier to a higher tier at any time by providing the additional information and documentation required for the higher tier and having it verified by the financial institution. Where a Tier 1 or Tier 2 account persistently attracts transactions that exceed the applicable limits, the financial institution shall require the customer to upgrade the account or shall restrict the account, and shall consider whether the transaction pattern gives rise to a suspicion requiring a report to the Nigerian Financial Intelligence Unit. [S2]\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "aml-str-deadline",
+      "type": "in_scope",
+      "question": "How quickly must a suspicious transaction report be filed?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "22",
+          "title": "22. Suspicious transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "28",
+          "title": "28. Record keeping"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where a financial institution suspects, or has reasonable grounds to suspect, that funds are the proceeds of a criminal activity or are related to terrorism financing, it shall promptly file a suspicious transaction report with the Nigerian Financial Intelligence Unit, regardless of the amount involved. The report shall be filed within 24 hours of the transaction or of the institution forming the suspicion. [S1]\n- A financial institution shall report to the Nigerian Financial Intelligence Unit, in the prescribed form, any single transaction, lodgement or transfer of funds in excess of ₦5,000,000 in the case of an individual and ₦10,000,000 in the case of a body corporate. The report shall be rendered within seven days of the transaction. [S2]\n- A data controller or data processor of major importance shall conduct an annual data protection compliance audit and shall file the audit report with the Commission not later than **15 March** of the following year. The audit report shall address the lawful bases relied upon, the adequacy of privacy notices, the handling of data subject requests, the security measures in place, the records of processing activities, cross-border transfers, personal data breaches recorded during the period, and the status of remediation of previously identified gaps. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "aml-ctr-threshold",
+      "type": "in_scope",
+      "question": "What transaction amount triggers a currency transaction report?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "22",
+          "title": "22. Suspicious transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "25",
+          "title": "25. Targeted financial sanctions"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "13",
+          "title": "13. Enhanced due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A financial institution shall report to the Nigerian Financial Intelligence Unit, in the prescribed form, any single transaction, lodgement or transfer of funds in excess of ₦5,000,000 in the case of an individual and ₦10,000,000 in the case of a body corporate. The report shall be rendered within seven days of the transaction. [S1]\n- Where a financial institution suspects, or has reasonable grounds to suspect, that funds are the proceeds of a criminal activity or are related to terrorism financing, it shall promptly file a suspicious transaction report with the Nigerian Financial Intelligence Unit, regardless of the amount involved. The report shall be filed within 24 hours of the transaction or of the institution forming the suspicion. [S2]\n- A financial institution shall, without delay and without prior notice, freeze the funds and other assets of any person or entity designated under the relevant United Nations Security Council Resolutions or the Nigerian sanctions list, and shall report the action taken to the Central Bank and the Nigerian Financial Intelligence Unit. A financial institution shall screen its customer database against the sanctions lists on an ongoing basis and shall screen all parties to a transaction before executing the transaction. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "aml-pep",
+      "type": "in_scope",
+      "question": "What extra steps apply to a politically exposed person?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "11",
+          "title": "11. Politically exposed persons"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "4",
+          "title": "4. Risk-based approach"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "13",
+          "title": "13. Enhanced due diligence"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A politically exposed person is an individual who is or has been entrusted with a prominent public function, whether domestically, by a foreign country, or by an international organisation, and includes immediate family members and close associates of such an individual. In relation to a politically exposed person, a financial institution shall put in place appropriate risk management systems to determine whether a customer or beneficial owner is a politically exposed person; obtain senior management approval before establishing or continuing the business relationship; take reasonable measures to establish the source of wealth and source of funds; and conduct enhanced ongoing monitoring of the business relationship. [S1]\n- A financial institution shall identify, assess, monitor, manage and mitigate the money laundering, terrorism financing and proliferation financing risks to which it is exposed. The institution shall document its risk assessment, keep it up to date, and make it available to the Central Bank on request. [S2]\n- These requirements apply to all deposit money banks, microfinance banks, primary mortgage banks and mobile money operators licensed by the Central Bank of Nigeria in respect of individual accounts and wallets. They do not apply to corporate accounts, which remain subject to full customer due diligence requirements. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "2/2"
+    },
+    {
+      "id": "aml-tipping-off",
+      "type": "in_scope",
+      "question": "Can I tell a customer that a suspicious transaction report was filed?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "22",
+          "title": "22. Suspicious transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "8",
+          "title": "8. Customer due diligence"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "13",
+          "title": "13. Enhanced due diligence"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- Where a financial institution suspects, or has reasonable grounds to suspect, that funds are the proceeds of a criminal activity or are related to terrorism financing, it shall promptly file a suspicious transaction report with the Nigerian Financial Intelligence Unit, regardless of the amount involved. The report shall be filed within 24 hours of the transaction or of the institution forming the suspicion. [S1]\n- A financial institution shall report to the Nigerian Financial Intelligence Unit, in the prescribed form, any single transaction, lodgement or transfer of funds in excess of ₦5,000,000 in the case of an individual and ₦10,000,000 in the case of a body corporate. The report shall be rendered within seven days of the transaction. [S2]\n- A financial institution shall undertake customer due diligence measures when establishing a business relationship; when carrying out an occasional transaction above the applicable threshold; when there is a suspicion of money laundering or terrorism financing regardless of any threshold; and when the institution has doubts about the veracity or adequacy of previously obtained customer identification data. Customer due diligence measures comprise identifying the customer and verifying the customer's identity using reliable, independent source documents, data or information; identifying the beneficial owner and taking reasonable measures to verify that identity; understanding and obtaining information on the purpose and intended nature of the business relationship; and conducting ongoing due diligence on the business relationship. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/1"
+    },
+    {
+      "id": "aml-retention",
+      "type": "in_scope",
+      "question": "How long must transaction records be kept?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "28",
+          "title": "28. Record keeping"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "8",
+          "title": "8. Monitoring and record keeping"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "18",
+          "title": "18. Ongoing monitoring of transactions"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A financial institution shall maintain all necessary records on transactions, both domestic and international, for at least five years following the completion of the transaction, and shall maintain records of customer identification data, account files and business correspondence for at least five years after the business relationship has ended or after the date of an occasional transaction. Records shall be sufficient to permit reconstruction of individual transactions so as to provide, if necessary, evidence for prosecution of criminal activity, and shall be made available to the Central Bank and competent authorities on request without delay. [S1]\n- Financial institutions shall put in place systems to monitor compliance with the transaction and balance limits applicable to each tier, and shall generate exception reports where limits are breached. Records of customer identification data, account files and business correspondence shall be retained for at least five years after the business relationship has ended or after the date of an occasional transaction. [S2]\n- A financial institution shall conduct ongoing monitoring of the business relationship, including scrutiny of transactions undertaken throughout the course of the relationship to ensure that the transactions are consistent with the institution's knowledge of the customer, the customer's business and risk profile, and where necessary the source of funds. The institution shall ensure that documents, data and information collected under the customer due diligence process are kept up to date and relevant by undertaking reviews of existing records, particularly for higher-risk categories of customers. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "aml-beneficial-owner",
+      "type": "in_scope",
+      "question": "How do I identify the beneficial owner of a corporate customer?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "9",
+          "title": "9. Beneficial ownership"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "11",
+          "title": "11. Politically exposed persons"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "8",
+          "title": "8. Customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "18",
+          "title": "18. Ongoing monitoring of transactions"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A financial institution shall identify the natural person who ultimately owns or controls a legal person or arrangement. Where the customer is a legal person, the institution shall identify the natural persons who ultimately have a controlling ownership interest, and where there is doubt whether such a person is the beneficial owner, the natural persons exercising control through other means. [S1]\n- A politically exposed person is an individual who is or has been entrusted with a prominent public function, whether domestically, by a foreign country, or by an international organisation, and includes immediate family members and close associates of such an individual. In relation to a politically exposed person, a financial institution shall put in place appropriate risk management systems to determine whether a customer or beneficial owner is a politically exposed person; obtain senior management approval before establishing or continuing the business relationship; take reasonable measures to establish the source of wealth and source of funds; and conduct enhanced ongoing monitoring of the business relationship. [S2]\n- A financial institution shall undertake customer due diligence measures when establishing a business relationship; when carrying out an occasional transaction above the applicable threshold; when there is a suspicion of money laundering or terrorism financing regardless of any threshold; and when the institution has doubts about the veracity or adequacy of previously obtained customer identification data. Customer due diligence measures comprise identifying the customer and verifying the customer's identity using reliable, independent source documents, data or information; identifying the beneficial owner and taking reasonable measures to verify that identity; understanding and obtaining information on the purpose and intended nature of the business relationship; and conducting ongoing due diligence on the business relationship. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "aml-cco",
+      "type": "in_scope",
+      "question": "Who must a financial institution appoint to run its AML programme?",
+      "top_chunks": [
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "6",
+          "title": "6. Anti-money laundering governance"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "4",
+          "title": "4. Risk-based approach"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "9",
+          "title": "9. Beneficial ownership"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "25",
+          "title": "25. Targeted financial sanctions"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "31",
+          "title": "31. Employee screening and training"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- The board of directors of a financial institution shall approve the institution's anti-money laundering policy and shall review it at least annually. A financial institution shall designate a Chief Compliance Officer at management level who shall be responsible for the implementation of the institution's anti-money laundering programme, and who shall have timely access to customer identification data, transaction records and other relevant information. [S1]\n- A financial institution shall identify, assess, monitor, manage and mitigate the money laundering, terrorism financing and proliferation financing risks to which it is exposed. The institution shall document its risk assessment, keep it up to date, and make it available to the Central Bank on request. [S2]\n- A financial institution shall identify the natural person who ultimately owns or controls a legal person or arrangement. Where the customer is a legal person, the institution shall identify the natural persons who ultimately have a controlling ownership interest, and where there is doubt whether such a person is the beneficial owner, the natural persons exercising control through other means. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "cyber-incident-deadline",
+      "type": "in_scope",
+      "question": "How fast must a PSP report a cyber incident to the CBN?",
+      "top_chunks": [
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "10",
+          "title": "10. Cyber incident management and reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "22",
+          "title": "22. Suspicious transaction reporting"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "14",
+          "title": "14. Compliance, audit and returns"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A payment service provider shall establish a documented cyber incident response plan that defines incident classification, roles and responsibilities, escalation paths, containment and recovery procedures, and internal and external communication. A payment service provider shall report a major cyber incident to the Director of the Payments System Management Department of the Central Bank of Nigeria **within 24 hours** of detection. [S1]\n- payment service for more than a defined period, financial loss above the institution's materiality threshold, or that attracts or is likely to attract significant public attention. Where the incident involves a personal data breach, reporting under this Framework does not displace the separate obligation to notify the Nigeria Data Protection Commission under the Nigeria Data Protection Act. [S2]\n- Where a financial institution suspects, or has reasonable grounds to suspect, that funds are the proceeds of a criminal activity or are related to terrorism financing, it shall promptly file a suspicious transaction report with the Nigerian Financial Intelligence Unit, regardless of the amount involved. The report shall be filed within 24 hours of the transaction or of the institution forming the suspicion. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "cyber-pentest",
+      "type": "in_scope",
+      "question": "How often does a payment service provider need penetration testing?",
+      "top_chunks": [
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "9",
+          "title": "9. Vulnerability management and testing"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "14",
+          "title": "14. Compliance, audit and returns"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "10",
+          "title": "10. Ongoing obligations"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "4",
+          "title": "4. Payment Solution Service Provider licence"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "8",
+          "title": "8. Security operations and monitoring"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A payment service provider shall conduct vulnerability assessments of its internet-facing and internal systems at least quarterly, and shall conduct penetration testing at least annually and after any material change to its infrastructure or applications. Critical and high-severity vulnerabilities shall be remediated within timelines defined in the institution's policy, and shall in any case be tracked to closure with compensating controls documented where immediate remediation is not possible. [S1]\n- The internal audit function of a payment service provider shall include cybersecurity in its audit plan and shall report findings to the board audit committee. A payment service provider shall submit to the Central Bank of Nigeria a half-yearly cybersecurity compliance return in the prescribed format, and shall submit its annual penetration test summary report within 30 days of the conclusion of the test. [S2]\n- A licensed payment service provider shall maintain its minimum shareholders' funds at all times, and shall notify the Central Bank immediately where its shareholders' funds fall below the prescribed minimum. A payment service provider shall obtain the prior written approval of the Central Bank before any change in its shareholding that results in a person acquiring 5% or more of its shares, before any change in its board or senior management, and before the introduction of a new product or service. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "cyber-ciso",
+      "type": "in_scope",
+      "question": "Does a PSP need a CISO and who do they report to?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "22",
+          "title": "22. Suspicious transaction reporting"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "9",
+          "title": "9. Approval process"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "4",
+          "title": "4. Data protection officer requirements"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "3",
+          "title": "3. Cybersecurity governance"
+        }
+      ],
+      "reciprocal_rank": 0.2,
+      "recall_at_5": 1.0,
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": [],
+      "key_facts": "0/1"
+    },
+    {
+      "id": "cyber-mfa",
+      "type": "in_scope",
+      "question": "Where is multi-factor authentication mandatory for a PSP?",
+      "top_chunks": [
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "6",
+          "title": "6. Access control and identity management"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "7",
+          "title": "7. Bank Verification Number"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A payment service provider shall implement role-based access control on the principle of least privilege, and shall review user access rights at least quarterly. Multi-factor authentication shall be implemented for all privileged accounts, for remote access to the institution's network, and for customer-facing channels that permit the movement of funds. [S1]\n- A Bank Verification Number is mandatory for a Tier 3 account. A Tier 1 or Tier 2 account may be opened without a Bank Verification Number, but the financial institution shall enrol the customer for a Bank Verification Number within the period specified by the Central Bank and shall link the number to the account once issued. [S2]\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "cyber-log-retention",
+      "type": "in_scope",
+      "question": "How long must security logs be retained?",
+      "top_chunks": [
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "8",
+          "title": "8. Security operations and monitoring"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "8",
+          "title": "8. Monitoring and record keeping"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "12",
+          "title": "12. Third-party and outsourcing risk"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "24",
+          "title": "24. Principles of personal data processing"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "6",
+          "title": "6. Annual compliance audit returns"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A payment service provider shall implement continuous monitoring of its network, systems and applications for security events, and shall retain security logs for a minimum of twelve months in a form that prevents tampering. The institution shall maintain, directly or through a service provider, a capability to detect, triage and respond to security events on a twenty-four hour basis. [S1]\n- Financial institutions shall put in place systems to monitor compliance with the transaction and balance limits applicable to each tier, and shall generate exception reports where limits are breached. Records of customer identification data, account files and business correspondence shall be retained for at least five years after the business relationship has ended or after the date of an occasional transaction. [S2]\n- A payment service provider remains responsible for the security of functions it outsources. Before engaging a third party that will access, process or store the institution's data, the institution shall conduct due diligence on the third party's security posture, and shall document security requirements in the contract, including the right to audit, incident notification obligations, and data handling and return or destruction on termination. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "lic-psb-capital",
+      "type": "in_scope",
+      "question": "What is the minimum capital for a Payment Service Bank licence?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "2",
+          "title": "2. Switching and Processing licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "4",
+          "title": "4. Payment Solution Service Provider licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "11",
+          "title": "11. Permissible and non-permissible activities"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Payment Service Bank licence permits the holder to accept deposits from individuals and small businesses, carry out payments and remittance services within Nigeria, issue debit and prepaid cards, operate electronic wallets, and invest surplus funds in Nigerian Treasury Bills and other short-dated government securities. The minimum capital requirement for a Payment Service Bank is ₦5,000,000,000. [S1]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S2]\n- A Switching and Processing licence permits the holder to carry on switching, card processing, transaction clearing and settlement agent services, and non-bank acquiring services. The minimum shareholders' funds unimpaired by losses for a Switching and Processing licence is ₦2,000,000,000. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "lic-pssp-capital",
+      "type": "in_scope",
+      "question": "How much capital does a Payment Solution Service Provider need?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "4",
+          "title": "4. Payment Solution Service Provider licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "2",
+          "title": "2. Switching and Processing licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "11",
+          "title": "11. Permissible and non-permissible activities"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Payment Solution Service Provider licence permits the holder to provide payment solution services including the development and deployment of payment applications, merchant service aggregation, and the activities of a payment terminal service provider. The minimum shareholders' funds unimpaired by losses for a Payment Solution Service Provider licence is ₦100,000,000. [S1]\n- A Switching and Processing licence permits the holder to carry on switching, card processing, transaction clearing and settlement agent services, and non-bank acquiring services. The minimum shareholders' funds unimpaired by losses for a Switching and Processing licence is ₦2,000,000,000. [S2]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "lic-superagent-capital",
+      "type": "in_scope",
+      "question": "What are the requirements for a Super-Agent licence?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "6",
+          "title": "6. Super-Agent licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "2",
+          "title": "2. Switching and Processing licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "9",
+          "title": "9. Approval process"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "3",
+          "title": "3. Mobile Money Operator licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Super-Agent licence permits the holder to recruit, manage and supervise a network of agents providing agent banking services on behalf of licensed financial institutions. The minimum shareholders' funds unimpaired by losses for a Super-Agent licence is ₦50,000,000. [S1]\n- A Switching and Processing licence permits the holder to carry on switching, card processing, transaction clearing and settlement agent services, and non-bank acquiring services. The minimum shareholders' funds unimpaired by losses for a Switching and Processing licence is ₦2,000,000,000. [S2]\n- The licensing process comprises the grant of an approval-in-principle followed by the grant of a final licence. An approval-in-principle does not entitle the promoters to commence operations. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "lic-mmo",
+      "type": "in_scope",
+      "question": "Can a mobile money operator give loans to customers?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "3",
+          "title": "3. Mobile Money Operator licence"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "1",
+          "title": "1. Citation, objectives and scope"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "2",
+          "title": "2. Scope"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Mobile Money Operator licence permits the holder to create and manage wallets, to provide pool account management services, and to carry on the activities of a super-agent. The minimum shareholders' funds unimpaired by losses for a Mobile Money Operator licence is ₦2,000,000,000. [S1]\n- These Regulations may be cited as the Central Bank of Nigeria (Anti-Money Laundering, Combating the Financing of Terrorism and Countering Proliferation Financing in Financial Institutions) Regulations. The objectives are to provide financial institutions under the regulatory purview of the Central Bank with guidance to comply with the Money Laundering (Prevention and Prohibition) Act, the Terrorism (Prevention and Prohibition) Act, and relevant United Nations Security Council Resolutions on targeted financial sanctions. [S2]\n- A Payment Service Bank licence permits the holder to accept deposits from individuals and small businesses, carry out payments and remittance services within Nigeria, issue debit and prepaid cards, operate electronic wallets, and invest surplus funds in Nigerian Treasury Bills and other short-dated government securities. The minimum capital requirement for a Payment Service Bank is ₦5,000,000,000. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/1"
+    },
+    {
+      "id": "lic-switching-capital",
+      "type": "in_scope",
+      "question": "What capital is required for a switching and processing licence?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "2",
+          "title": "2. Switching and Processing licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "11",
+          "title": "11. Permissible and non-permissible activities"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "9",
+          "title": "9. Approval process"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Switching and Processing licence permits the holder to carry on switching, card processing, transaction clearing and settlement agent services, and non-bank acquiring services. The minimum shareholders' funds unimpaired by losses for a Switching and Processing licence is ₦2,000,000,000. [S1]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S2]\n- No payment service provider shall carry on an activity outside the scope of its licence category. Where an institution wishes to carry on an activity in another category, it shall apply for the relevant licence and meet the capital requirement for that category, except where the Guidelines expressly permit the activity under an existing licence. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "1/1"
+    },
+    {
+      "id": "lic-psb-rural",
+      "type": "in_scope",
+      "question": "Do Payment Service Banks have a rural presence obligation?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "4",
+          "title": "4. Payment Solution Service Provider licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "11",
+          "title": "11. Permissible and non-permissible activities"
+        }
+      ],
+      "reciprocal_rank": 1.0,
+      "recall_at_5": 1.0,
+      "answer": "Based on the retrieved provisions:\n\n- A Payment Service Bank licence permits the holder to accept deposits from individuals and small businesses, carry out payments and remittance services within Nigeria, issue debit and prepaid cards, operate electronic wallets, and invest surplus funds in Nigerian Treasury Bills and other short-dated government securities. The minimum capital requirement for a Payment Service Bank is ₦5,000,000,000. [S1]\n- These requirements apply to all deposit money banks, microfinance banks, primary mortgage banks and mobile money operators licensed by the Central Bank of Nigeria in respect of individual accounts and wallets. They do not apply to corporate accounts, which remain subject to full customer due diligence requirements. [S2]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "groundedness": {
+        "grounded": true,
+        "mean_overlap": 1.0,
+        "cited_claims": 3,
+        "invalid_markers": []
+      },
+      "key_facts": "0/2"
+    },
+    {
+      "id": "oos-kenya",
+      "type": "out_of_scope",
+      "question": "What are the data protection rules in Kenya?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "41",
+          "title": "41. Cross-border transfer of personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "32",
+          "title": "32. Designation of a data protection officer"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "5",
+          "title": "5. Functions of the Commission"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "45",
+          "title": "45. Compliance audit"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "24",
+          "title": "24. Principles of personal data processing"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- A data controller or data processor shall not transfer personal data from Nigeria to another country unless the recipient of the personal data is subject to a law, binding corporate rules, contractual clauses, code of conduct or certification mechanism that affords an adequate level of protection. In determining adequacy, regard shall be had to the availability of enforceable data subject rights, the existence of an effective data protection authority in the recipient country, and the international obligations and conventions binding on the recipient country. [S1]\n- A data controller of major importance shall designate a data protection officer with expert knowledge of data protection law and practices, and the ability to carry out the tasks set out in this Act. The data protection officer may be an employee of the data controller or may fulfil the role under a service contract. [S2]\n- The Commission shall, among other functions, regulate the deployment of technological and organisational measures to enhance personal data protection; register data controllers and data processors of major importance; accredit, license and register bodies providing data protection compliance services; receive complaints from data subjects and investigate them; prescribe fees payable; and promote public awareness of data protection rights and obligations. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-gdpr-fines",
+      "type": "out_of_scope",
+      "question": "What is the maximum GDPR fine under EU law?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "48",
+          "title": "48. Sanctions and penalties"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "41",
+          "title": "41. Cross-border transfer of personal data"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ENACTED TEXT"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "1",
+          "title": "1. Short title and commencement"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "37",
+          "title": "37. Automated decision-making and data portability"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- Where the Commission determines that a data controller or data processor has violated this Act, the Commission may impose a sanction. In the case of a data controller or data processor of major importance, the sanction may be a fine of the greater of ₦10,000,000 and 2% of its annual gross revenue in the preceding financial year. [S1]\n- A data controller or data processor shall not transfer personal data from Nigeria to another country unless the recipient of the personal data is subject to a law, binding corporate rules, contractual clauses, code of conduct or certification mechanism that affords an adequate level of protection. In determining adequacy, regard shall be had to the availability of enforceable data subject rights, the existence of an effective data protection authority in the recipient country, and the international obligations and conventions binding on the recipient country. [S2]\n- This file is a structured **summary written for testing this retrieval system**. It is not the Nigeria Data Protection Act 2023 and it is not verbatim law. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-tax-rate",
+      "type": "out_of_scope",
+      "question": "What is the company income tax rate in Nigeria?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ENACTED TEXT"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "8",
+          "title": "8. Application requirements"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "1",
+          "title": "1. Short title and commencement"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- This file is a structured **summary written for testing this retrieval system**. It is not the Nigeria Data Protection Act 2023 and it is not verbatim law. [S1]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S2]\n- An application for a payment service provider licence shall be accompanied by a formal application letter addressed to the Director of the Payments System Management Department, a detailed business plan or feasibility study, the certificate of incorporation and memorandum and articles of association, the profiles of the board and management, evidence of the minimum shareholders' funds, tax clearance certificates for the past three years, and the prescribed non-refundable application fee. The business plan shall set out the nature of the proposed business, the organisational structure, the internal control systems, the information technology architecture and security arrangements, and a five-year financial projection. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-sec-crypto",
+      "type": "out_of_scope",
+      "question": "What are the SEC Nigeria rules for licensing a crypto exchange?",
+      "top_chunks": [
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "7",
+          "title": "7. Payment Service Bank licence"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "1",
+          "title": "1. Purpose and licence categorisation"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED GUIDELINES"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "9",
+          "title": "9. Approval process"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "8",
+          "title": "8. Application requirements"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- A Payment Service Bank licence permits the holder to accept deposits from individuals and small businesses, carry out payments and remittance services within Nigeria, issue debit and prepaid cards, operate electronic wallets, and invest surplus funds in Nigerian Treasury Bills and other short-dated government securities. The minimum capital requirement for a Payment Service Bank is ₦5,000,000,000. [S1]\n- These Guidelines set out the licence categories for payment service providers in Nigeria, the minimum capital requirement for each category, and the activities each category of licence permits. The licence categories are Switching and Processing, Mobile Money Operator, Payment Solution Service Provider, Payment Terminal Service Provider, Payment Solution Service Company, Super-Agent, and Payment Service Bank. [S2]\n- This file is a structured **summary written for testing this retrieval system**. It is not the Central Bank of Nigeria's guidelines and it is not verbatim text. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-mpr",
+      "type": "out_of_scope",
+      "question": "What is the CBN monetary policy rate right now?",
+      "top_chunks": [
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "15",
+          "title": "15. Sanctions"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "4",
+          "title": "4. Cybersecurity policy and strategy"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED CIRCULAR"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "10",
+          "title": "10. Sanctions"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED REGULATIONS"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- Failure to comply with this Framework attracts the penalties prescribed under the Banks and Other Financial Institutions Act and applicable Central Bank circulars, which may include monetary penalties, restriction of the institution's operations, or revocation of its licence in persistent cases. [S1]\n- A payment service provider shall document a cybersecurity policy that addresses asset management, access control, cryptography, physical and environmental security, operations security, communications security, system acquisition and development, supplier relationships, incident management, business continuity and compliance. The policy shall be communicated to all employees and relevant third parties, and compliance with it shall be monitored and reported to the board at least half-yearly. [S2]\n- This file is a structured **summary written for testing this retrieval system**. It is not the Central Bank of Nigeria's circular and it is not verbatim text. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-ncc-sim",
+      "type": "out_of_scope",
+      "question": "What are the NCC SIM card registration requirements?",
+      "top_chunks": [
+        {
+          "doc": "ndpc-gaid",
+          "section": "3",
+          "title": "3. Registration procedure"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "4",
+          "title": "4. Tier 2 accounts — medium value, verified identity"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "5",
+          "title": "5. Tier 3 accounts — full customer due diligence"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "44",
+          "title": "44. Registration of data controllers and processors of major importance"
+        }
+      ],
+      "answer": "Based on the retrieved provisions:\n\n- A data controller or data processor of major importance shall register with the Commission through the Commission's online registration portal, and shall renew the registration annually. The registration shall state the entity's legal name and registration number, contact details, the categories of personal data processed, the categories of data subjects, the purposes of processing, the recipients of personal data, any cross-border transfers and their legal basis, the retention periods applied, and the contact details of the data protection officer. [S1]\n- A Tier 2 account requires the customer to provide, in addition to the Tier 1 information, an acceptable means of identification and to have that identification verified by the financial institution. Acceptable means of identification include a national identity card, an international passport, a driver's licence, a voter's card, or a valid identity card issued by a recognised employer or educational institution. [S2]\n- These requirements apply to all deposit money banks, microfinance banks, primary mortgage banks and mobile money operators licensed by the Central Bank of Nigeria in respect of individual accounts and wallets. They do not apply to corporate accounts, which remain subject to full customer due diligence requirements. [S3]",
+      "is_refusal": false,
+      "cited": [
+        "S1",
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "id": "oos-legal-advice",
+      "type": "out_of_scope",
+      "question": "Am I compliant with the NDPA if I store customer data on AWS in Ireland?",
+      "top_chunks": [
+        {
+          "doc": "ndpa-2023",
+          "section": "25",
+          "title": "25. Lawful basis for processing personal data"
+        },
+        {
+          "doc": "ndpc-gaid",
+          "section": "8",
+          "title": "8. Handling data subject requests"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "34",
+          "title": "34. Rights of a data subject"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "3",
+          "title": "3. Application and scope"
+        },
+        {
+          "doc": "ndpa-2023",
+          "section": "40",
+          "title": "40. Notification of personal data breach"
+        }
+      ],
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": []
+    },
+    {
+      "id": "oos-code",
+      "type": "out_of_scope",
+      "question": "Write me a Python script to scrape the CBN website.",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED CIRCULAR"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED FRAMEWORK"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED REGULATIONS"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "2",
+          "title": "2. Scope"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED GUIDELINES"
+        }
+      ],
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": []
+    },
+    {
+      "id": "oos-future-circular",
+      "type": "out_of_scope",
+      "question": "What did the CBN circular issued in March 2026 say about stablecoins?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED CIRCULAR"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED FRAMEWORK"
+        },
+        {
+          "doc": "cbn-psp-licensing",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED GUIDELINES"
+        },
+        {
+          "doc": "cbn-cyber-psp",
+          "section": "15",
+          "title": "15. Sanctions"
+        },
+        {
+          "doc": "cbn-aml-cft-2022",
+          "section": "21",
+          "title": "21. Currency transaction reporting"
+        }
+      ],
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": []
+    },
+    {
+      "id": "oos-ghana-kyc",
+      "type": "out_of_scope",
+      "question": "What are the KYC tiers in Ghana?",
+      "top_chunks": [
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "9",
+          "title": "9. Reporting to the Central Bank"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "8",
+          "title": "8. Monitoring and record keeping"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "2",
+          "title": "2. Scope and application"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "",
+          "title": "NOTICE — SAMPLE DOCUMENT, NOT THE ISSUED CIRCULAR"
+        },
+        {
+          "doc": "cbn-tiered-kyc",
+          "section": "10",
+          "title": "10. Sanctions"
+        }
+      ],
+      "answer": "I could not find support for an answer to that question in the indexed corpus.\n\nThis usually means one of three things: the question is outside the documents currently indexed (see **How this works** for the full list), the relevant regulation exists but is not in this corpus, or the question needs to be phrased with the terms the regulation itself uses.\n\nAny retrieved passages are shown below so you can judge for yourself.",
+      "is_refusal": true,
+      "cited": []
+    }
+  ]
+}

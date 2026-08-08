@@ -1,0 +1,86 @@
+{
+  "built_at": "2026-08-08T17:34:13+00:00",
+  "embedder_id": "onnx:all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "chunking_strategy": "section",
+  "chunk_max_chars": 1200,
+  "chunk_overlap_chars": 180,
+  "n_chunks": 100,
+  "n_documents": 6,
+  "documents": [
+    {
+      "doc_id": "cbn-aml-cft-2022",
+      "title": "CBN AML/CFT/CPF Regulations (sample summary)",
+      "issuer": "Central Bank of Nigeria",
+      "doc_type": "regulation",
+      "effective_date": "2022-09-01",
+      "source_url": "https://www.cbn.gov.ng/Out/2023/CCD/AML%20CFT%20CPF%20Regulations%202022.pdf",
+      "authoritative": false,
+      "n_pages": 5,
+      "n_sections": 16,
+      "n_chunks": 16
+    },
+    {
+      "doc_id": "cbn-cyber-psp",
+      "title": "CBN Risk-Based Cybersecurity Framework for Payment Service Providers (sample summary)",
+      "issuer": "Central Bank of Nigeria",
+      "doc_type": "guideline",
+      "effective_date": "2023-01-01",
+      "source_url": "https://www.cbn.gov.ng/Out/2022/PSMD/Exposure%20Draft%20-%20Risk%20Based%20Cybersecurity%20Framework.pdf",
+      "authoritative": false,
+      "n_pages": 4,
+      "n_sections": 16,
+      "n_chunks": 17
+    },
+    {
+      "doc_id": "cbn-psp-licensing",
+      "title": "CBN Guidelines for Licensing and Regulation of Payment Service Providers (sample summary)",
+      "issuer": "Central Bank of Nigeria",
+      "doc_type": "guideline",
+      "effective_date": "2021-08-01",
+      "source_url": "https://www.cbn.gov.ng/Out/2021/PSMD/Approved%20New%20License%20Categorisation%20Requirements.pdf",
+      "authoritative": false,
+      "n_pages": 4,
+      "n_sections": 13,
+      "n_chunks": 13
+    },
+    {
+      "doc_id": "cbn-tiered-kyc",
+      "title": "CBN Three-Tiered KYC Requirements (sample summary)",
+      "issuer": "Central Bank of Nigeria",
+      "doc_type": "circular",
+      "effective_date": "2013-01-18",
+      "source_url": "https://www.cbn.gov.ng/out/2013/ccd/three%20tiered%20kyc%20requirements.pdf",
+      "authoritative": false,
+      "n_pages": 4,
+      "n_sections": 11,
+      "n_chunks": 11
+    },
+    {
+      "doc_id": "ndpa-2023",
+      "title": "Nigeria Data Protection Act 2023 (sample summary)",
+      "issuer": "National Assembly / NDPC",
+      "doc_type": "act",
+      "effective_date": "2023-06-14",
+      "source_url": "https://ndpc.gov.ng/Files/Nigeria_Data_Protection_Act_2023.pdf",
+      "authoritative": false,
+      "n_pages": 8,
+      "n_sections": 25,
+      "n_chunks": 27
+    },
+    {
+      "doc_id": "ndpc-gaid",
+      "title": "NDPC General Application and Implementation Directive (sample summary)",
+      "issuer": "Nigeria Data Protection Commission",
+      "doc_type": "guidance",
+      "effective_date": "2025-03-19",
+      "source_url": "https://ndpc.gov.ng/Files/General_Application_and_Implementation_Directive.pdf",
+      "authoritative": false,
+      "n_pages": 5,
+      "n_sections": 15,
+      "n_chunks": 16
+    }
+  ],
+  "corpus_dir": "/home/user/RAG/data/corpus",
+  "authoritative_corpus": false
+}

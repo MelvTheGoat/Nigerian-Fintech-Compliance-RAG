@@ -1,0 +1,12 @@
+# Runtime dependencies for the Hugging Face Space.
+# Every package here costs RAM on a 2GB box, so this list is deliberately short.
+# NOTE: there is no torch and no sentence-transformers. Embeddings run on
+# onnxruntime, which loads all-MiniLM-L6-v2 in ~150MB instead of ~600MB.
+streamlit==1.38.0
+numpy==1.26.4
+onnxruntime==1.19.2
+tokenizers==0.20.1
+pypdf==5.0.1
+httpx==0.27.2
+python-dotenv==1.0.1
+PyYAML==6.0.2
