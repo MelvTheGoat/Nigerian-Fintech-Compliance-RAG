@@ -1,16 +1,3 @@
----
-title: Nigerian Fintech Regulation Assistant
-emoji: 🏦
-colorFrom: green
-colorTo: gray
-sdk: streamlit
-sdk_version: 1.38.0
-app_file: app.py
-pinned: false
-license: mit
-short_description: Nigerian fintech regulation Q&A with verifiable citations
----
-
 # Nigerian Fintech Regulation Assistant
 
 A retrieval-augmented question answering system over Nigerian financial-services
