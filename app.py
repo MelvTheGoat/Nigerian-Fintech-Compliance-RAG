@@ -164,7 +164,7 @@ def render_sources(results: list[RetrievalResult]) -> None:
                 meta_bits.append(f"rerank {result.rerank_score:.2f}")
             st.caption(" · ".join(meta_bits))
             if not chunk.authoritative:
-                st.caption("⚠️ non-authoritative sample text — see *How this works*")
+                st.caption("⚠️ non-authoritative sample text — paraphrased, not official")
             st.text(chunk.text)
             if chunk.source_url:
                 st.caption(f"[Official source]({chunk.source_url})")
@@ -205,63 +205,20 @@ def render_feedback(answer: GeneratedAnswer, settings: Settings, key: str) -> No
             st.rerun()
 
 
-def render_how_it_works(index: SearchIndex, settings: Settings) -> None:
-    """Render the sidebar "how this works" panel.
+def render_corpus_warning(index: SearchIndex) -> None:
+    """Warn when the loaded index is built from non-authoritative text.
 
     Args:
-        index: The loaded index, for corpus and build metadata.
-        settings: Runtime settings.
+        index: The loaded index, for corpus metadata.
     """
-    manifest = index.manifest
-    st.sidebar.subheader("How this works")
-    st.sidebar.markdown(
-        "You ask a question. The system searches the indexed regulation two ways "
-        "at once — keyword search (BM25) and semantic search (embeddings) — merges "
-        "the two rankings, and gives the best passages to a language model that is "
-        "instructed to answer **only** from those passages and cite them. If the "
-        "passages do not support an answer, it refuses instead of guessing."
-    )
-
-    st.sidebar.markdown("**Corpus**")
-    for document in manifest.documents:
-        flag = "" if document.get("authoritative") else " ⚠️"
-        effective = document.get("effective_date")
-        detail = f"{document.get('issuer', '')} · {document.get('n_chunks', 0)} passages"
-        if effective:
-            detail += f" · effective {effective}"
-        st.sidebar.markdown(
-            f"- {document['title']}{flag}  \n"
-            f"  <span style='color:gray;font-size:0.8em'>{detail}</span>",
-            unsafe_allow_html=True,
-        )
-
-    if not manifest.authoritative_corpus:
-        st.sidebar.warning(
-            "⚠️ **Sample corpus.** The documents marked ⚠️ are structured summaries "
-            "written to test this system, not the real regulation. Section numbers "
-            "follow the real instruments but wording is paraphrased and thresholds "
-            "may be out of date. See `MANUAL_SOURCES.md` to swap in the official PDFs."
-        )
-
-    st.sidebar.markdown(
-        f"**Index built** {manifest.built_at[:10]}  \n"
-        f"**Passages** {manifest.n_chunks} from {manifest.n_documents} documents  \n"
-        f"**Embeddings** {manifest.embedder_id} ({manifest.embedding_dim}d)  \n"
-        f"**Chunking** {manifest.chunking_strategy}, "
-        f"{manifest.chunk_max_chars} chars, {manifest.chunk_overlap_chars} overlap  \n"
-        f"**Reranking** {'on' if settings.enable_reranker else 'off'}"
-    )
-
-    st.sidebar.markdown("**Known limits**")
-    st.sidebar.markdown(
-        "- The corpus is a snapshot. Regulation changes; this index does not until "
-        "it is rebuilt.\n"
-        "- It only knows the documents listed above. Anything else — other "
-        "regulators, other countries, case law — is out of scope and it should "
-        "say so.\n"
-        "- Retrieval can miss. If the answer looks thin, rephrase using the words "
-        "the regulation itself uses.\n"
-        "- It cannot tell you whether *you* are compliant. That needs a human."
+    if index.manifest.authoritative_corpus:
+        return
+    st.warning(
+        "**Sample corpus.** The indexed documents are structured summaries "
+        "written to exercise this system, not the real regulation. Section "
+        "numbers follow the real instruments but the wording is paraphrased "
+        "and thresholds may be out of date. See `MANUAL_SOURCES.md` to swap "
+        "in the official PDFs."
     )
 
 
@@ -446,8 +403,8 @@ def main() -> None:
     warming.empty()
     limiter = load_limiter()
 
-    render_how_it_works(index, settings)
     render_limit_status(limiter)
+    render_corpus_warning(index)
 
     if provider_note:
         st.warning(
