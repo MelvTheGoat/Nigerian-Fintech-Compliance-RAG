@@ -1,293 +1,321 @@
 # Nigerian Fintech Regulation Assistant
 
-A retrieval-augmented question answering system over Nigerian financial-services
-and data-protection regulation. Ask a plain question — *"what are the KYC tiers
-for a Tier 1 account?"*, *"what does the NDPA require for breach notification?"*
-— and get an answer that cites the passage it came from, with the passage shown
-next to it so you can check it.
+Ask a question about Nigerian fintech rules in plain English. Get a straight
+answer — with the exact passage it came from printed right underneath, so you
+can check it yourself in about five seconds.
 
-> ⚠️ **This is an information tool, not legal advice.** It reports what the
-> indexed documents say. The corpus is a point-in-time snapshot, regulation
-> changes, and retrieval can miss. Verify against the official text before
-> acting on anything here.
+Things like:
 
-> ⚠️ **The repository ships with a non-authoritative sample corpus.** See
-> [Corpus](#corpus) — this matters and is the first thing to fix for real use.
+- *"What are the KYC requirements for a Tier 1 account?"*
+- *"How quickly do we have to report a data breach, and to whom?"*
+- *"What's the minimum capital for a Payment Service Bank licence?"*
 
----
+> ⚠️ **This is not legal advice.** It tells you what the indexed documents say.
+> They're a snapshot, regulation changes, and the search can miss things. Check
+> the official text before acting on anything here.
 
-## The problem
-
-Nigerian fintech compliance obligations are scattered across CBN circulars,
-guidelines and frameworks, the Nigeria Data Protection Act 2023, and NDPC
-directives. They are PDFs on several websites, they cross-reference each other,
-and they get revised without much fanfare. In practice a compliance officer or
-an engineer either reads hundreds of pages to answer one question, or guesses.
-
-Guessing is the expensive option. "How long do we have to report a breach?" has
-different answers under the NDPA (to the Commission) and the CBN cybersecurity
-framework (to the Payments System Management Department), and both apply to a
-licensed PSP that suffers a data breach.
-
-**Who it is for:** compliance officers, risk and legal teams at Nigerian
-fintechs, and the engineers who have to build the controls.
-
-**What it does:** finds the relevant clauses, answers from them only, and shows
-you the clauses. **What it does not do:** tell you whether *you* are compliant.
-That is a judgement call requiring facts the tool does not have.
+> ⚠️ **The documents in this repo are samples, not the real regulation.** See
+> [About the documents](#about-the-documents) for what that means and how to
+> swap in the official PDFs.
 
 ---
 
-## Architecture
+## Why I built this
+
+Nigerian fintech compliance rules are scattered. Some live in CBN circulars,
+some in the Nigeria Data Protection Act 2023, some in NDPC directives. They're
+PDFs on several different websites, they refer to each other constantly, and
+they get revised quietly.
+
+So when someone asks a simple question you have two options: read a few hundred
+pages, or guess.
+
+Guessing is expensive. Take *"how long do we have to report a breach?"* — that
+has **two different answers**. The NDPA gives you one deadline for telling the
+Commission. The CBN cybersecurity framework gives you a different one for telling
+the Payments System Management Department. If you're a licensed PSP that just had
+a breach, both clocks are running.
+
+**Who it's for:** compliance and risk teams at Nigerian fintechs, and the
+engineers who have to build whatever the rules require.
+
+---
+
+## What it can and can't do
+
+**It can** find the clauses that relate to your question, answer using only those
+clauses, cite each one, show you the full passage behind every claim, and say "I
+don't know" when the documents don't cover it.
+
+**It can't** tell you whether *you* are compliant — that needs facts about your
+business it doesn't have. It knows nothing outside the documents it has indexed,
+and it doesn't replace reading the official text when something matters.
+
+---
+
+## Try it yourself
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+That's it — the search index is already built and committed, so there's nothing
+to prepare.
+
+It works without an API key: search, citations and the source panel all function,
+and only the written summary is degraded (the app says so on screen). For real
+answers, add a key — a free [Groq](https://console.groq.com) one is enough:
+
+```bash
+cp .env.example .env      # then put your LLM_API_KEY in it
+```
+
+Deploying it somewhere is covered in **[DEPLOY.md](DEPLOY.md)**.
+
+**One quirk worth knowing:** on a free hosting tier the app sleeps when idle, so
+the first question after a nap takes **30–45 seconds** while the container, index
+and embedding model load. The app says so rather than showing a spinner that looks
+like a crash. Everything after that comes back in a few seconds.
+
+---
+
+## How it works
+
+Five steps:
+
+1. **You ask a question.** It's checked first — length, obvious prompt-injection
+   attempts, and any personal data (BVN, NIN, account numbers), which is stripped
+   before anything leaves the machine.
+2. **Two searches run at once.** Keyword search is good at exact terms like
+   "Tier 1" or "72 hours". Meaning-based search catches passages that say the
+   same thing in different words.
+3. **The two result lists get merged** into a single ranking.
+4. **The best passages go to a language model**, told to answer *only* from those
+   passages, cite each one, and refuse if they don't cover the question.
+5. **The answer is checked on the way out.** A citation pointing at a source that
+   was never retrieved gets stripped, and the claim is flagged as unverified.
+
+<details>
+<summary>The same thing as a diagram</summary>
 
 ```mermaid
 flowchart TB
-    subgraph offline["Offline — runs on your machine, output is committed"]
-        A["data/corpus/<br/>PDF · Markdown · text"] --> B["Extract<br/>pypdf + section parser"]
-        B --> C["Chunk<br/>section-aware, 1200 chars, 180 overlap"]
-        C --> D["Embed<br/>all-MiniLM-L6-v2 via onnxruntime"]
-        C --> E["BM25<br/>Okapi, k1=1.5, b=0.75"]
-        D --> F[("index/<br/>vectors.npy · chunks.jsonl<br/>bm25.json · manifest.json")]
+    subgraph offline["Built ahead of time, then committed"]
+        A["data/corpus/<br/>PDF · Markdown · text"] --> B["Extract text"]
+        B --> C["Split into passages"]
+        C --> D["Meaning index<br/>all-MiniLM-L6-v2"]
+        C --> E["Keyword index<br/>BM25"]
+        D --> F[("index/")]
         E --> F
     end
 
-    subgraph online["Online — Hugging Face Space, 2GB RAM"]
-        G["Question"] --> H["Input guardrails<br/>length · injection · PII"]
-        H --> I["Embed query"]
-        F -.->|"loaded once at startup<br/>never built here"| J
-        I --> J["Hybrid retrieval"]
-        H --> J
-        J --> K["Dense<br/>cosine, exact"]
-        J --> L["Sparse<br/>BM25"]
-        K --> M["Reciprocal Rank Fusion<br/>k=60"]
-        L --> M
-        M -.->|"optional, flagged"| N["Cross-encoder rerank"]
-        M --> O["Prompt<br/>numbered passages + refusal contract"]
+    subgraph online["Runs live — 2GB of RAM"]
+        G["Your question"] --> H["Safety checks"]
+        H --> J["Search both indexes"]
+        F -.->|"loaded at startup,<br/>never rebuilt here"| J
+        J --> M["Merge the rankings"]
+        M -.->|"optional"| N["Re-rank shortlist"]
+        M --> O["Build the prompt"]
         N --> O
-        O --> P["LLM provider<br/>Groq · Gemini · OpenAI-compatible"]
-        P --> Q["Output guardrails<br/>citation validity · PII scrub"]
-        Q --> R["Answer + source panel"]
+        O --> P["Language model"]
+        P --> Q["Are the citations real?"]
+        Q --> R["Answer + sources"]
     end
 
     style offline fill:#eef6ee,stroke:#5a8f5a
     style online fill:#eef2f8,stroke:#5a7a9f
 ```
-
-### Design decisions that mattered
-
-**No torch.** Embeddings run `all-MiniLM-L6-v2` through `onnxruntime` rather
-than `sentence-transformers`. Same weights, same vectors — importing torch costs
-350–450MB of RSS before computing anything, and on a 2GB box that is most of the
-budget spent on a dependency used for one 22.7M-parameter forward pass. This one
-decision is why everything else fits comfortably.
-
-**Brute-force dense search.** `vectors.npy` is a float32 matrix and search is a
-matrix multiply. At 100 chunks (or 10,000) this is milliseconds and needs no
-FAISS/hnswlib dependency, no build artifact, and no recall/latency trade-off.
-
-**RRF, not score addition.** BM25 scores are unbounded and grow with query
-length and corpus IDF; cosine similarity is bounded and clusters tightly. Adding
-them lets BM25 dominate; min-max normalising per query lets one outlier rescale
-everything. RRF discards the scores and keeps the ranks — the only thing both
-retrievers agree on the meaning of. `k=60` per Cormack et al. (2009).
-
-**Refusal is a named output.** The model is instructed to emit a sentinel token
-when the passages do not support an answer. That makes refusal machine-detectable
-and therefore measurable, instead of a behaviour we hope for.
+</details>
 
 ---
 
-## Evaluation
+## The choices I'd defend
 
-Run it yourself — no API key needed:
+**No PyTorch.** The meaning-based search uses a small model called
+`all-MiniLM-L6-v2`. The usual way to run it pulls in PyTorch, which costs
+350–450MB of memory before computing anything. Running the identical model
+through `onnxruntime` gives identical results for a fraction of that. On a 2GB
+box, this one decision is why everything else fits.
+
+**No vector database.** The passage vectors are a plain array and searching them
+is one matrix multiplication — milliseconds at this size, and at a hundred times
+this size. A vector database would add a dependency, a build step and an accuracy
+trade-off to solve a problem I don't have.
+
+**Merging by rank, not by score.** The two searches produce scores that mean
+different things: keyword scores are unbounded, meaning-based scores sit in a
+narrow band. Add them and keyword search drowns out the other. So the scores are
+thrown away and only the *positions* are combined — the one thing both searches
+agree on the meaning of. (Reciprocal Rank Fusion, Cormack et al. 2009.)
+
+**Refusal is a real output, not a hope.** The model emits a specific marker when
+the passages don't support an answer, which makes refusal something you can
+detect and measure rather than cross your fingers over.
+
+---
+
+## Does it actually work?
+
+Check for yourself — no API key needed:
 
 ```bash
 python eval/run_eval.py
 ```
 
-60 questions in `eval/golden_set.yaml`: **50 in-scope** with labelled relevant
-sections, **10 out-of-scope** where refusal is the correct answer. Retrieval and
-generation are scored separately because they fail for different reasons and are
-fixed by different work.
+I wrote 60 test questions in `eval/golden_set.yaml`: **50** fair ones with the
+correct source sections labelled by hand, and **10** the tool *should* refuse
+because the documents don't cover them. Search and answering are scored
+separately, because they break for different reasons.
 
-### Retrieval — `all-MiniLM-L6-v2` + BM25 + RRF, 6 documents / 100 passages
+### Finding the right passage
 
-| metric | value |
+| what it measures | score |
 | --- | --- |
-| recall@1 | 0.710 |
-| recall@3 | 0.850 |
-| recall@5 | **0.960** |
-| recall@10 | 0.980 |
-| hit@1 | 0.760 |
-| hit@5 | 0.980 |
-| hit@10 | **1.000** |
-| MRR | **0.842** |
+| labelled evidence found in the top result | 0.710 |
+| labelled evidence found in the top 5 | **0.960** |
+| labelled evidence found in the top 10 | 0.980 |
+| questions with a right passage in the top 5 | 0.980 |
+| questions with a right passage in the top 10 | **1.000** |
+| how high the first right passage lands on average (MRR) | **0.842** |
 
-Recall is measured over *labelled locations*, not "did we find anything": a
-question labelled with two relevant sections scores 0.5 when only one is
-retrieved. Since the app sends the top 6 passages to the model, recall@5 = 0.960
-is the number that matters most — the evidence is almost always in front of the
-model. Every labelled question had a relevant passage in the top 10.
+The app sends the top 6 passages to the model, so **0.960 in the top 5 is the
+number that matters** — the evidence is almost always in front of the model, and
+every single question had a relevant passage somewhere in the top 10.
 
-### Generation — stub provider, deterministic lexical judge
+The first three rows are strict: a question labelled with two relevant sections
+only scores half if the search finds one of them. The next two are the gentler
+question of whether it found *anything* useful.
 
-| metric | value |
+### Writing the answer
+
+| what it measures | score |
 | --- | --- |
-| groundedness (in-scope) | 1.000 |
-| citation validity (in-scope) | 1.000 |
-| key-fact recall | 0.726 |
-| refusal correctness (out-of-scope) | **0.400** |
-| false refusal rate (in-scope) | 0.060 |
+| claims backed by a retrieved passage | 1.000 |
+| citations pointing at a real source | 1.000 |
+| expected facts and figures that made it in | 0.726 |
+| correctly refused the off-topic questions | 0.400 |
+| wrongly refused a fair question | 0.060 |
 
-**Read these with the caveats, which are large.** CI must run with no API key, so
-the default evaluation uses a *stub* provider that quotes retrieved passages
-rather than reasoning about them, and a *lexical-overlap* judge rather than an
-LLM judge.
+**These need a big caveat.** CI has to run without an API key, so by default the
+tests use a *stub* — a stand-in that quotes passages instead of reasoning about
+them — and judge output by word overlap rather than meaning.
 
-- **Groundedness 1.000 and citation validity 1.000 are close to tautological**
-  for a stub that can only quote what it was given. They verify the plumbing —
-  prompt assembly, marker allocation, the output guardrail — not a model's
-  faithfulness. The number to trust here is the guardrail test coverage, not this.
-- **Key-fact recall 0.726** means 27% of expected figures and deadlines were
-  missing from the answer. Most of this is the stub quoting only the first two
-  sentences of each passage. A real model that reads the whole passage should do
-  substantially better; this is a floor.
-- **Refusal correctness 0.400 is the stub's number, not the system's.** See below.
+- The two perfect scores are **nearly tautological**: a stub that can only quote
+  what it was handed will always be grounded and cite correctly. They prove the
+  plumbing works, not that a model is being faithful.
+- **0.726 on facts and figures is a floor, not a ceiling.** Most misses are the
+  stub quoting only the first sentences of each passage.
+- **0.400 on refusals is the stub's score, not the system's** — see below.
 
-To evaluate the configuration you actually deploy:
+To score the setup you'd actually deploy:
 
 ```bash
 LLM_API_KEY=... python eval/run_eval.py --provider groq
 ```
 
-### The interesting negative result: you cannot cheaply detect out-of-scope
+---
 
-The obvious optimisation is a confidence gate — refuse before calling the LLM
-when retrieval looks weak. **Measured on this golden set, it does not work.**
+## Two things that surprised me
 
-Top-1 dense cosine similarity, in-scope vs out-of-scope:
+### You can't cheaply tell when a question is off-topic
 
-| | min | median | max |
+The obvious optimisation: if the search results look weak, refuse immediately and
+skip the model call. I tried it. **It doesn't work**, and the reason is more
+interesting than the fix.
+
+How confident the search was on questions it *could* answer versus ones it
+*couldn't*:
+
+| | lowest | typical | highest |
 | --- | --- | --- | --- |
-| in-scope (50 q) | 0.349 | 0.601 | 0.785 |
-| out-of-scope (10 q) | 0.423 | 0.538 | 0.670 |
+| fair questions (50) | 0.349 | 0.601 | 0.785 |
+| off-topic questions (10) | 0.423 | 0.538 | 0.670 |
 
-The distributions overlap almost completely. *"What are the data protection
-rules in Kenya?"* scores **0.670** — higher than 40 of the 50 in-scope
-questions — because it is a question about data protection rules, and the corpus
-is full of those. The one word that makes it unanswerable carries almost no
-weight in a 384-dimensional average.
+They overlap almost completely. *"What are the data protection rules in Kenya?"*
+scored **0.670** — more confident than 40 of the 50 legitimate questions. Because
+it *is* a question about data protection rules, and the documents are full of
+those. The single word that makes it unanswerable barely registers.
 
-Lexical coverage of question terms separates a little better but not enough. A
-threshold sweep:
+Setting a cutoff anyway:
 
-| threshold | out-of-scope refused | in-scope wrongly refused |
+| cutoff | off-topic caught | fair questions wrongly rejected |
 | --- | --- | --- |
-| 0.50 | 0.40 | 0.06 |
-| 0.55 | 0.70 | 0.20 |
-| 0.65 | 0.90 | **0.26** |
+| 0.50 | 40% | 6% |
+| 0.55 | 70% | 20% |
+| 0.65 | 90% | **26%** |
 
-Catching 90% of out-of-scope questions costs refusing one in four legitimate
-ones. That is a bad trade for a tool whose value is answering questions, so
-**there is no scope gate in the shipped system**. Refusal is delegated to the
-model, which can tell that Kenya is not Nigeria. The stub's 0.400 is what the
-0.50-threshold row above buys, and it is reported rather than tuned away.
+Catching 90% of bad questions means turning away one in four good ones. For a
+tool whose whole job is answering questions, that's a terrible trade — so
+**there's no cutoff in the shipped version**. Refusal is left to the model, which
+can tell that Kenya isn't Nigeria. The 0.400 above is what the 0.50 row buys you,
+reported as measured rather than quietly tuned away.
 
-### What the dense retriever is actually contributing
+### The clever half of the search isn't doing most of the work
 
-Swapping MiniLM for the dependency-free hashing embedder (lexical, no semantics):
+I swapped the meaning-based model for a dumb lexical stand-in with no
+understanding of language at all:
 
-| embedder | MRR | recall@5 |
+| meaning-based search | rank quality | top-5 recall |
 | --- | --- | --- |
-| `all-MiniLM-L6-v2` | 0.842 | 0.960 |
-| `hashing` (no model) | 0.820 | 0.900 |
+| `all-MiniLM-L6-v2` (real model) | 0.842 | 0.960 |
+| hashing stand-in (no model) | 0.820 | 0.900 |
 
-On this corpus BM25 does most of the work and the dense side adds ~2 MRR points
-and 6 points of recall@5. Regulation is lexically distinctive — people search for
-"Tier 1", "72 hours", "N5,000,000" — so this is unsurprising, but it is worth
-knowing that the expensive half of the pipeline is not the half doing the work.
-On a larger, more paraphrase-heavy corpus the gap should widen.
+The real model adds about 2 points of rank quality and 6 of recall. Real, but a
+*lot* smaller than I expected — keyword search is doing most of the lifting.
+
+In hindsight that makes sense. Regulation is full of distinctive exact terms:
+"Tier 1", "72 hours", "N5,000,000" — exactly what keyword search is best at. On a
+corpus with more paraphrasing, the gap should widen.
 
 ---
 
-## Memory
+## Keeping it inside 2GB
 
-`python scripts/check_memory.py` reproduces the deployed process shape —
-Streamlit imported, index loaded, embedder loaded, queries served — in one
-process, and reports the high-water mark.
+`python scripts/check_memory.py` reproduces the deployed setup in one process and
+reports the peak.
 
-| stage | RSS | Δ |
-| --- | --- | --- |
-| baseline interpreter | 15.1 MB | |
-| + streamlit | 34.7 MB | +19.6 |
-| + numpy | 50.5 MB | +15.8 |
-| + onnxruntime | 60.2 MB | +9.7 |
-| + index (100 chunks) | 63.0 MB | +2.9 |
-| + all-MiniLM-L6-v2 | 214.2 MB | **+151.2** |
-| + retriever & engine | 223.5 MB | +9.3 |
-| after serving 3 queries | 225.2 MB | +1.7 |
-
-**Peak RSS: ~225 MB** against a 2048 MB limit and a 1536 MB self-imposed target.
-(Successive runs land between 225 and 236 MB — allocator and arena behaviour
-varies a little; the conclusion does not.)
-
-- **Embedding model footprint:** 90 MB of fp32 ONNX weights on disk,
-  **~152 MB resident** once the runtime's arenas are allocated. For comparison,
-  the same model via `sentence-transformers` pulls in torch and lands around
-  600 MB.
-- **Index size scales at `4 × 384 × n_chunks` bytes** for the dense side —
-  about 6 MB per 4,000 chunks. A corpus 40× larger than the shipped one still
-  leaves the budget almost untouched.
-
-### Cross-encoder reranking: it fits
-
-The brief anticipated that `ms-marco-MiniLM-L-6-v2` might not fit. **It does.**
-Measured marginal cost, by loading a second ONNX session of the same
-architecture (ms-marco-MiniLM-L-6-v2 shares the 6-layer/384-hidden MiniLM
-backbone with the bi-encoder and differs only in the classification head):
-
-| configuration | peak RSS |
+| stage | memory |
 | --- | --- |
-| retrieval + generation | 225 MB |
-| **+ cross-encoder** | **367 MB** (+142) |
+| empty Python | 15.1 MB |
+| + Streamlit | 34.7 MB |
+| + numpy | 50.5 MB |
+| + onnxruntime | 60.2 MB |
+| + the search index | 63.0 MB |
+| + the embedding model | 214.2 MB |
+| + everything wired together | 223.5 MB |
+| after answering 3 questions | 225.2 MB |
 
-367 MB is comfortably inside 2 GB. Reranking is nonetheless **off by default**,
-for a different and honest reason: the repository does not ship the
-cross-encoder weights, and a Space should not download a second model on a cold
-start unless you have decided you want it. Enable it in two commands:
+**Peak: about 225 MB** against a 2048 MB limit. (Repeat runs land between 225 and
+236 MB; allocators vary, the conclusion doesn't.)
+
+The embedding model is the whole cost — 90MB of weights on disk becomes ~152MB in
+memory, versus around 600MB via the standard PyTorch route. The index barely
+matters: roughly 6MB per 4,000 passages, so a corpus forty times larger would
+still leave the budget essentially untouched.
+
+**Re-ranking fits after all.** I expected the optional re-ranking model wouldn't:
+peak goes from 225 MB to **367 MB**, comfortably inside 2GB. It's still off by
+default for an honest but different reason — the weights aren't in this repo, and
+a cold start shouldn't quietly download a second model you didn't ask for.
 
 ```bash
-python scripts/export_reranker.py     # needs optimum/transformers, dev-only
+python scripts/export_reranker.py     # needs optimum/transformers, dev only
 ENABLE_RERANKER=1 streamlit run app.py
 ```
 
-If the flag is on but the export is missing, the app logs a warning and serves
-the RRF ordering rather than failing a user's question. **I have not measured
-whether reranking improves the metrics on this corpus** — the export needs
-network access to Hugging Face, which the build environment did not have. The
-memory claim is measured; the quality claim is untested and is not made.
+Enable it without exporting first and the app logs a warning and carries on with
+normal ranking rather than failing someone's question. **I haven't measured
+whether re-ranking makes answers better** — exporting needs network access my
+build environment didn't have. The memory number is measured; the quality claim
+isn't made.
 
 ---
 
-## Cold start
+## About the documents
 
-The free tier sleeps a Space after inactivity. On the first request after a nap
-the container starts, imports Streamlit, loads the index and loads the embedder
-(downloading its 90 MB of weights if the cache is cold). That is **roughly
-30–45 seconds**, and up to ~90 s on a truly cold cache.
-
-The UI states this explicitly rather than showing a spinner that looks like a
-hang. Models and index live in `st.cache_resource`, so the cost is paid once per
-container, not once per visitor; subsequent questions return in a few seconds,
-dominated by the LLM API call, not by retrieval.
-
----
-
-## Corpus
-
-**The repository ships with six structured summaries, not the real regulation.**
-They are clearly marked in-file, flagged per-passage in the sources panel, and
-warned about on the page whenever a non-authoritative index is loaded.
+**This repo ships six written summaries, not the real regulation.**
 
 | document | issuer | status |
 | --- | --- | --- |
@@ -298,142 +326,122 @@ warned about on the page whenever a non-authoritative index is loaded.
 | CBN Risk-Based Cybersecurity Framework for PSPs | CBN | ⚠️ sample summary |
 | CBN Licence Categorisation for Payment Services | CBN | ⚠️ sample summary |
 
-They follow the real instruments' section numbering and substance, but the
-wording is paraphrased and **thresholds may be out of date** — the KYC tier
-limits in particular are the 2013 figures, which have since been revised. They
-exist so the pipeline is demonstrable end-to-end and the evaluation numbers are
-real numbers on a real index.
+They follow the real section numbering and cover the real substance, but the
+wording is paraphrased and **some thresholds are out of date** — the KYC tier
+limits in particular are the 2013 figures, since revised.
 
-`scripts/fetch_corpus.py` retrieves the official PDFs from CBN and NDPC. It
-could not reach them from the build environment (the `.gov.ng` zone was blocked
-by network policy), so it did what it is designed to do: logged the failures and
-wrote **[`MANUAL_SOURCES.md`](MANUAL_SOURCES.md)** with the exact URL, filename
-and destination for each document.
+They exist so the pipeline can be demonstrated end to end, and so the numbers
+above are real measurements on a real index rather than hypotheticals. The app
+flags them in three places: in the file itself, on every passage in the source
+panel, and as a warning on the page.
+
+### Swapping in the real documents
+
+`scripts/fetch_corpus.py` downloads the official PDFs from CBN and NDPC. It
+couldn't reach them from my build environment — the `.gov.ng` domains were blocked
+by network policy — so it did what it's designed to do: logged each failure and
+wrote **[`MANUAL_SOURCES.md`](MANUAL_SOURCES.md)** with the exact URL, filename and
+destination for every document.
 
 ```bash
-python scripts/fetch_corpus.py          # try again from a normal network
-# then, having placed any stragglers by hand:
-python scripts/build_index.py
+python scripts/fetch_corpus.py     # try again from a normal connection
+python scripts/build_index.py      # then rebuild
 ```
 
-Dropping the real PDFs in and rebuilding replaces the samples; `manifest.yaml`
-in the corpus directory attaches citation metadata by filename, and real
-regulator PDFs are marked `authoritative: true`, which removes the warnings.
+Real regulator PDFs are marked authoritative, which removes all the warnings.
 
-### Using a different corpus
-
-Nothing in the pipeline is specific to Nigerian regulation:
+Nothing here is specific to Nigerian regulation, either — point it at any folder
+of PDF, Markdown or text files:
 
 ```bash
 python scripts/build_index.py --corpus /path/to/your/documents
 ```
 
-PDF, Markdown and plain text are supported. Add a `manifest.yaml` to control
-`title`, `issuer`, `effective_date`, `source_url` and `authoritative` per file.
-Chunking strategy is swappable too (`--strategy section|fixed`), and new
-strategies register in one dict in `src/ingest/chunking.py`.
-
 ---
 
-## Running it
+## Settings
 
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+Everything is an environment variable; `.env.example` has the full list. The ones
+you're likely to touch:
 
-python scripts/build_index.py        # writes index/ — commit this
-cp .env.example .env                 # add your LLM_API_KEY
-streamlit run app.py
-```
-
-Without an API key the app still runs: retrieval, citations and the source panel
-all work, and it says plainly that only the written summary is degraded.
-
-Deployment to Hugging Face Spaces is in **[DEPLOY.md](DEPLOY.md)**.
-
-### Configuration
-
-Every knob is an environment variable; see `.env.example`. The ones that matter:
-
-| variable | default | purpose |
+| setting | default | what it does |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `stub` | `groq` · `gemini` · `openai` · `stub` |
-| `LLM_API_KEY` | — | required for anything but `stub` |
-| `RETRIEVAL_TOP_K` | 6 | passages sent to the model |
-| `ENABLE_RERANKER` | 0 | cross-encoder reranking |
+| `LLM_PROVIDER` | `stub` | `groq`, `gemini`, `openai` or `stub` |
+| `LLM_API_KEY` | — | needed for anything except `stub` |
+| `RETRIEVAL_TOP_K` | 6 | how many passages the model sees |
+| `ENABLE_RERANKER` | 0 | turn on re-ranking |
 | `SESSION_REQUESTS_PER_WINDOW` | 8 | per-visitor rate limit |
-| `DAILY_REQUEST_CAP` | 300 | global daily budget |
-| `MAX_QUESTION_CHARS` | 600 | input length cap |
+| `DAILY_REQUEST_CAP` | 300 | total questions per day |
+| `MAX_QUESTION_CHARS` | 600 | maximum question length |
 
 ---
 
-## Guardrails and abuse protection
+## Keeping it safe
 
-**Input:** length caps, prompt-injection heuristics (instruction override, system
-prompt probing, role reassignment, fake source blocks), and PII redaction tuned
-for this domain — BVN, NIN, NUBAN account numbers, `+234` phone numbers, cards,
-emails. Identifiers are stripped before the question reaches a third-party API.
+**On the way in:** questions are length-capped, screened for obvious
+prompt-injection attempts, and scrubbed of personal data — BVN, NIN, NUBAN
+account numbers, `+234` phone numbers, cards, emails — *before* anything reaches
+a third-party API.
 
-**Output:** every answer is checked so that it can only cite markers that were
-actually retrieved. An invented `[S9]` is stripped and the answer is annotated
-as unverified rather than silently discarded — the user learns something either
-way. Answers are PII-scrubbed again on the way out.
+**On the way out:** answers can only cite sources that were actually retrieved. An
+invented citation is stripped and the statement labelled unverified rather than
+silently deleted, so you learn something either way. Answers are scrubbed for
+personal data again too.
 
-**Abuse:** a per-session sliding window (8 requests / 5 minutes), a global daily
-cap (300 requests) with a friendly message that explains the limit and points at
-self-hosting, and the input length cap that bounds any single request's cost.
-The daily counter persists to disk so it survives a container restart within the
-same day.
+**Against abuse:** 8 questions per visitor per 5 minutes, 300 per day overall,
+plus the length cap. Hitting a limit gets you a friendly message pointing at
+self-hosting. The daily counter is written to disk, so a restart doesn't reset it.
 
-Scope note: this app has no tools and no privileged context to exfiltrate, so
-injection is a low-severity problem here. The input guard exists mainly to stop
-quota being burned turning it into a general-purpose chatbot, and to keep
-personal data out of a third-party API. It is a heuristic filter — it will miss
-sophisticated attempts and occasionally fire on an innocent question, which is
+Being honest about scope: this app has no tools and no secrets to steal, so prompt
+injection is low-severity here. The input filter mostly stops the API quota being
+burned by someone turning it into a general-purpose chatbot. It's a heuristic — it
+will miss clever attempts and occasionally trip on an innocent question, which is
 why a block is a message rather than a ban.
 
 ---
 
-## Testing
+## Running the tests
 
 ```bash
-pytest -q          # 110 tests, no network, no API key
+pytest -q          # 110 tests, no network, no API key needed
 ruff check . && ruff format --check .
 mypy src eval scripts app.py
 ```
 
-Tests run against a small synthetic fixture corpus with the hashing embedder, so
-they are hermetic and fast. `.github/workflows/ci.yml` runs lint, types, tests on
-Python 3.10–3.12, verifies the committed index loads, and gates on retrieval MRR
-so a ranking regression fails the build.
+Tests use a small made-up corpus and the stand-in embedder, so they're fast and
+need no network. CI runs lint, type checks and tests on Python 3.10–3.12, checks
+the committed index loads, and fails the build if search quality regresses.
 
 ---
 
-## Known limitations
+## What it doesn't do well
 
-1. **The shipped corpus is not authoritative.** Sample summaries, paraphrased,
-   with thresholds that may be stale. Replace them before any real use.
-2. **The corpus is a snapshot.** Regulation changes; the index does not until it
-   is rebuilt. `index/manifest.json` records the build date.
-3. **Out-of-scope detection depends entirely on the model.** As measured above,
-   no cheap retrieval-side signal separates in-scope from out-of-scope on this
-   corpus. A weaker generation model will refuse less reliably.
-4. **Groundedness is judged lexically.** A faithful paraphrase sharing few words
-   with its source scores as ungrounded. The metric is a conservative lower
-   bound, not a semantic assessment.
-5. **Reranking's quality benefit is unmeasured.** Memory is measured; whether it
-   improves ranking on this corpus is not.
-6. **Retrieval misses exist.** `cyber-ciso` fails under the hashing embedder
-   because the question says "CISO" and the corpus spells out "Chief Information
-   Security Officer" — an abbreviation gap neither retriever bridges.
-7. **PII detection is regex-based.** It reduces exposure; it does not guarantee
-   it. Do not paste customer records into this tool.
-8. **Feedback and usage counters are ephemeral** on Spaces free tier — they
-   survive restarts, not rebuilds. Attaching a Dataset repo is noted in DEPLOY.md.
-9. **Single-container rate limiting.** The daily cap is per container. If a Space
-   ever ran multiple replicas, the effective cap would multiply.
-10. **This is not legal advice**, and the tool will not tell you whether you are
+1. **The shipped documents aren't authoritative.** Paraphrased summaries with some
+   stale thresholds. Replace them before any real use.
+2. **The documents are a snapshot.** Regulation changes; the index doesn't until
+   someone rebuilds it. `index/manifest.json` records the build date.
+3. **Spotting off-topic questions is entirely up to the model.** As measured
+   above, no cheap signal from the search side separates on-topic from off-topic.
+   A weaker model will refuse less reliably.
+4. **Groundedness is judged by word overlap.** A faithful paraphrase sharing few
+   words with its source scores badly. It's a conservative floor, not a real
+   assessment of meaning.
+5. **Re-ranking's benefit is unmeasured.** Memory is measured; answer quality is
+   not.
+6. **Abbreviations can defeat the search.** One test question asks about a
+   "CISO" while the documents spell out "Chief Information Security Officer".
+   The real model handles it; the fallback embedder doesn't, and neither search
+   bridges that gap on its own.
+7. **Personal-data detection is pattern-based.** It reduces exposure; it doesn't
+   guarantee it. Don't paste customer records into this thing.
+8. **Feedback and usage counters are temporary** on a free tier — they survive a
+   restart, not a rebuild. DEPLOY.md covers making them permanent.
+9. **Rate limits are per container.** On multiple replicas the daily cap would
+   multiply by however many there are.
+10. **It still isn't legal advice**, and it still won't tell you whether you're
     compliant.
+
+---
 
 ## Licence
 
