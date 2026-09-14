@@ -223,16 +223,14 @@ def render_corpus_warning(index: SearchIndex) -> None:
 
 
 def render_limit_status(limiter: RateLimiter) -> None:
-    """Show remaining daily quota in the sidebar.
+    """Show the remaining daily quota as a footnote.
 
     Args:
         limiter: The shared rate limiter.
     """
-    remaining = limiter.remaining_today
-    st.sidebar.divider()
-    st.sidebar.caption(
-        f"Demo quota: {remaining} of {limiter.daily_cap} questions left today. "
-        "This runs on a free API tier."
+    st.caption(
+        f"Demo quota: {limiter.remaining_today} of {limiter.daily_cap} questions "
+        "left today. This runs on a free API tier."
     )
 
 
@@ -354,7 +352,6 @@ def main() -> None:
         page_title="Nigerian Fintech Regulation Assistant",
         page_icon="🏦",
         layout="centered",
-        initial_sidebar_state="expanded",
     )
 
     settings = get_settings()
@@ -403,7 +400,6 @@ def main() -> None:
     warming.empty()
     limiter = load_limiter()
 
-    render_limit_status(limiter)
     render_corpus_warning(index)
 
     if provider_note:
@@ -436,6 +432,7 @@ def main() -> None:
 
     st.divider()
     st.caption(DISCLAIMER)
+    render_limit_status(limiter)
 
 
 if __name__ == "__main__":
