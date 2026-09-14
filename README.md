@@ -287,7 +287,7 @@ dominated by the LLM API call, not by retrieval.
 
 **The repository ships with six structured summaries, not the real regulation.**
 They are clearly marked in-file, flagged per-passage in the sources panel, and
-warned about in the sidebar.
+warned about on the page whenever a non-authoritative index is loaded.
 
 | document | issuer | status |
 | --- | --- | --- |
@@ -349,9 +349,7 @@ streamlit run app.py
 Without an API key the app still runs: retrieval, citations and the source panel
 all work, and it says plainly that only the written summary is degraded.
 
-Deployment to Hugging Face Spaces is in **[DEPLOY.md](DEPLOY.md)**. A five-minute
-walkthrough, including a deliberate demonstration of a failure mode, is in
-**[DEMO_SCRIPT.md](DEMO_SCRIPT.md)**.
+Deployment to Hugging Face Spaces is in **[DEPLOY.md](DEPLOY.md)**.
 
 ### Configuration
 
@@ -399,7 +397,7 @@ why a block is a message rather than a ban.
 ## Testing
 
 ```bash
-pytest -q          # 104 tests, no network, no API key
+pytest -q          # 110 tests, no network, no API key
 ruff check . && ruff format --check .
 mypy src eval scripts app.py
 ```
@@ -416,7 +414,7 @@ so a ranking regression fails the build.
 1. **The shipped corpus is not authoritative.** Sample summaries, paraphrased,
    with thresholds that may be stale. Replace them before any real use.
 2. **The corpus is a snapshot.** Regulation changes; the index does not until it
-   is rebuilt. The sidebar shows the build date so a stale index is visible.
+   is rebuilt. `index/manifest.json` records the build date.
 3. **Out-of-scope detection depends entirely on the model.** As measured above,
    no cheap retrieval-side signal separates in-scope from out-of-scope on this
    corpus. A weaker generation model will refuse less reliably.
