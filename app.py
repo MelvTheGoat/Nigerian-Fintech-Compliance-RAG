@@ -361,7 +361,7 @@ def main() -> None:
     if "history" not in st.session_state:
         st.session_state.history = []
 
-    st.title("🏦 Nigerian Fintech Regulation Assistant")
+    st.title("Nigerian Fintech Regulation Assistant")
     st.markdown(
         "Ask a plain question about Nigerian financial-services and data-protection "
         "regulation. Every answer cites the passage it came from, so you can check it."
