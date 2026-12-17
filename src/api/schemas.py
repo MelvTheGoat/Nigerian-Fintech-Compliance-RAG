@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from src.retrieval.index import SearchFilters
 
@@ -69,8 +70,17 @@ class FeedbackRequest(BaseModel):
     answer: str = Field(default="", max_length=20000)
     rating: Literal["up", "down"]
     comment: str = Field(default="", max_length=4000)
-    sources: list[str] = Field(default_factory=list, max_length=50)
-    meta: dict[str, Any] = Field(default_factory=dict)
+    sources: list[Annotated[str, Field(max_length=200)]] = Field(
+        default_factory=list, max_length=50
+    )
+    meta: dict[str, Any] = Field(default_factory=dict, description="Up to 4 KB of client context")
+
+    @field_validator("meta")
+    @classmethod
+    def _small_meta(cls, value: dict[str, Any]) -> dict[str, Any]:
+        if len(json.dumps(value, default=str)) > 4096:
+            raise ValueError("meta must be at most 4 KB of JSON")
+        return value
 
 
 class SyncRequest(BaseModel):

@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from sqlalchemy import select
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.db.models import KeyValue, utcnow
 from src.db.session import Database
@@ -92,3 +93,72 @@ class RateLimiter:
             row.value = str(used + 1)
             row.updated_at = utcnow()
             return True
+
+
+#: Largest request body accepted. The biggest legitimate request, a question
+#: with a full conversation history, is well under this.
+MAX_BODY_BYTES = 512 * 1024
+
+
+class BodySizeLimit:
+    """ASGI middleware refusing request bodies over ``max_bytes`` with 413.
+
+    A declared ``Content-Length`` is checked up front. A body sent without one
+    (chunked) is read here, up to the limit, and handed on to the app, so the
+    limit cannot be bypassed by omitting the header. Responses, including
+    streamed answers, pass through untouched.
+    """
+
+    def __init__(self, app: ASGIApp, max_bytes: int = MAX_BODY_BYTES) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope.get("headers", [])).get(b"content-length")
+        if declared is not None:
+            if declared.isdigit() and int(declared) > self.max_bytes:
+                await _too_large(send)
+                return
+            await self.app(scope, receive, send)
+            return
+
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] != "http.request":
+                break  # the client went away; let the app see an empty body
+            body += message.get("body", b"")
+            if len(body) > self.max_bytes:
+                await _too_large(send)
+                return
+            if not message.get("more_body", False):
+                break
+
+        delivered = False
+
+        async def replay() -> Message:
+            nonlocal delivered
+            if not delivered:
+                delivered = True
+                return {"type": "http.request", "body": bytes(body), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay, send)
+
+
+async def _too_large(send: Send) -> None:
+    body = b'{"detail":"Request body too large."}'
+    await send(
+        {
+            "type": "http.response.start",
+            "status": 413,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})

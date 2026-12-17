@@ -215,3 +215,26 @@ def test_daily_cap_is_shared(
         second = test_client.post("/api/search", json={"query": "tier"})
     assert first.status_code in (200, 503)
     assert second.status_code == 429
+
+
+def test_feedback_rejects_oversized_meta(client: TestClient) -> None:
+    body = {"question": "q", "rating": "up", "meta": {"blob": "x" * 5000}}
+    assert client.post("/api/feedback", json=body).status_code == 422
+    body["meta"] = {"provider": "groq"}
+    assert client.post("/api/feedback", json=body).status_code == 201
+
+
+def test_oversized_bodies_are_refused(client: TestClient) -> None:
+    huge = {"question": "What is Tier 1?", "padding": "x" * 600_000}
+    assert client.post("/api/ask", json=huge).status_code == 413
+
+    def chunks() -> Iterator[bytes]:
+        yield b'{"query": "'
+        for _ in range(700):
+            yield b"x" * 1024
+        yield b'"}'
+
+    response = client.post(
+        "/api/search", content=chunks(), headers={"content-type": "application/json"}
+    )
+    assert response.status_code == 413
