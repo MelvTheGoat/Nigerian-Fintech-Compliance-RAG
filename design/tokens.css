@@ -1,0 +1,6 @@
+/* Brand palette. Import this into the web client; do not hard-code hex values elsewhere. */
+:root {
+  --color-egyptian-blue: #03203d; /* primary */
+  --color-stone-blue: #639cc5;    /* secondary */
+  --color-scarlet-red: #eb2f33;   /* accent */
+}
