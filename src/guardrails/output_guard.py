@@ -21,19 +21,18 @@ from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.guardrails.pii import redact_pii
 
 _CITATION_RE = re.compile(r"\[(S\d{1,2})\]")
+_GROUPED_RE = re.compile(r"\[S\d{1,2}(?:\s*[,;]\s*S\d{1,2})+\]")
 
 REFUSAL_MESSAGE = (
-    "I could not find support for an answer to that question in the indexed "
-    "corpus.\n\n"
-    "This usually means one of three things: the question is outside the "
-    "documents currently indexed (see **How this works** for the full list), "
-    "the relevant regulation exists but is not in this corpus, or the question "
-    "needs to be phrased with the terms the regulation itself uses.\n\n"
-    "Any retrieved passages are shown below so you can judge for yourself."
+    "The CBN and NDPC publications in this library do not answer that question.\n\n"
+    "It may fall outside what these two regulators publish, or the documents may "
+    "use different terms. Try the regulator's own wording, or narrow the question "
+    "to one issuer or instrument. The closest passages found are listed below so "
+    "you can judge for yourself."
 )
 
 _UNVERIFIED_NOTE = (
-    "\n\n> ⚠️ **Citation check:** this answer referenced {bad} source(s) that were "
+    "\n\n> **Citation check:** this answer referenced {bad} source(s) that were "
     "not in the retrieved set ({markers}). Those markers were removed. Treat the "
     "affected statements as unverified and check the passages below."
 )
@@ -84,6 +83,9 @@ def check_answer(answer: str, valid_markers: list[str]) -> OutputVerdict:
     # short response, since models often wrap it in a sentence.
     if INSUFFICIENT_CONTEXT_MARKER in text:
         return OutputVerdict(text=REFUSAL_MESSAGE, is_refusal=True, flags=["refusal"])
+
+    # Models often group markers ("[S1, S3]"); split them so each is checked.
+    text = _GROUPED_RE.sub(lambda m: "".join(f"[{x}]" for x in re.findall(r"S\d{1,2}", m[0])), text)
 
     valid = set(valid_markers)
     found = _CITATION_RE.findall(text)

@@ -1,15 +1,14 @@
 """Provider-agnostic streaming chat completion.
 
-There is no local LLM in this deployment - there is no room for one - so
-generation is an HTTP call to a free-tier API. Which API is a deployment
+Generation is an HTTP call to a hosted model API. Which API is a deployment
 decision, not an architectural one, so every provider implements the same
 two-method interface and is selected by ``LLM_PROVIDER``.
 
 Providers:
-    ``groq``   OpenAI-compatible, free tier, fast. The default recommendation.
+    ``groq``   OpenAI-compatible and fast.
     ``gemini`` Google AI Studio, native ``streamGenerateContent`` protocol.
     ``openai`` Any OpenAI-compatible base URL (OpenAI, Together, OpenRouter,
-               a self-hosted vLLM). Set ``LLM_BASE_URL``.
+               a self-hosted vLLM or Ollama). Set ``LLM_BASE_URL``.
     ``stub``   No network. Deterministic extractive output, used by tests, CI
                and the evaluation harness so they never need a key.
 """
@@ -30,9 +29,8 @@ logger = logging.getLogger(__name__)
 _CONTEXT_TERMINATOR = re.compile(r"^={5,}\s*$")
 
 _USER_FACING_ERROR = (
-    "The answer service is unavailable right now. This is usually a missing or "
-    "expired API key, or the free-tier rate limit being hit. Retrieval still "
-    "works - the sources below were found for your question."
+    "The answer service is unavailable right now (the language-model API did not "
+    "respond). The sources below were still found for your question."
 )
 
 
@@ -358,6 +356,26 @@ class StubProvider:
             yield f"- {excerpt} [{marker}]\n"
 
 
+class UnavailableProvider:
+    """Stands in when no provider could be configured; every call fails cleanly.
+
+    The API keeps serving search and sources without a language model, and each
+    answer explains why there is no written answer.
+    """
+
+    name = "unavailable"
+
+    def __init__(self, error: ProviderError) -> None:
+        """Remember why the configured provider could not be built."""
+        self.error = error
+        self.model = ""
+
+    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+        """Raise the configuration error."""
+        raise self.error
+        yield ""  # pragma: no cover - makes this a generator
+
+
 def build_provider(
     provider: str,
     api_key: str,
@@ -392,8 +410,8 @@ def build_provider(
         raise ProviderError(
             f"LLM_PROVIDER={provider} but LLM_API_KEY is empty",
             user_message=(
-                "No API key is configured, so answers cannot be generated. "
-                "Retrieval still works - the sources below were found for your question."
+                "No language-model API key is configured, so a written answer cannot be "
+                "generated. The sources below were still found for your question."
             ),
         )
 
