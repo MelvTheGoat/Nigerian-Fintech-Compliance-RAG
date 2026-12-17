@@ -52,7 +52,7 @@ from src.ingest.schema import Chunk
 from src.retrieval.embedder import Embedder
 from src.sources import DiscoveredDocument, Source, get_sources
 from src.sync.fetch import FetchResult, fetch_document, make_client, sha256_hex, store_raw
-from src.sync.process import process_file
+from src.sync.process import EXTRACTOR_VERSION, process_file
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +79,7 @@ class WorkItem:
     etag: str = ""
     last_modified: str = ""
     current_sha: str = ""
+    local_path: str = ""
 
 
 @dataclass
@@ -95,7 +96,9 @@ class RunStats:
     no_text: int = 0
     delisted: int = 0
     relisted: int = 0
+    reprocessed: int = 0
     chunks_embedded: int = 0
+    vectors_reused: int = 0
 
     @property
     def changed(self) -> bool:
@@ -115,8 +118,22 @@ class RunStats:
             "no_text": self.no_text,
             "delisted": self.delisted,
             "relisted": self.relisted,
+            "reprocessed": self.reprocessed,
             "chunks_embedded": self.chunks_embedded,
+            "vectors_reused": self.vectors_reused,
         }
+
+
+def choose_title(listed_title: str, guessed: str) -> str:
+    """Pick between a filename-derived title and one guessed from the text.
+
+    A filename like ``NDPC-Annual-Report-2025`` already makes a readable title;
+    ``Srap`` does not, and the document's own cover text is better.
+    """
+    words = [w for w in listed_title.split() if sum(ch.isalpha() for ch in w) >= 2]
+    if len(words) >= 3 or not guessed or len(guessed.split()) < 3:
+        return listed_title
+    return guessed[:300]
 
 
 def chunk_embedding_text(row: ChunkRow, doc: Document) -> str:
@@ -202,11 +219,14 @@ class SyncPipeline:
             self._heartbeat(run_id, stats)
             if work:
                 self._fetch_and_process(client, work, stats, run_id)
+                if stats.changed or stats.reprocessed:
+                    # Publish the new text now (searchable by keyword) rather
+                    # than after embedding, which can take a while.
+                    self._publish()
             if embed:
                 self._embed_pending(stats, run_id)
-            if stats.changed or stats.chunks_embedded:
-                version = self.db.bump_corpus_version()
-                logger.info("corpus_version is now %d", version)
+                if stats.chunks_embedded:
+                    self._publish()
             return self._finish(run_id, stats, "succeeded")
         except Exception as exc:
             logger.exception("sync run %d failed", run_id)
@@ -217,6 +237,10 @@ class SyncPipeline:
             heartbeat.join(timeout=5)
             if self.client is None:
                 client.close()
+
+    def _publish(self) -> None:
+        version = self.db.bump_corpus_version()
+        logger.info("corpus_version is now %d", version)
 
     # ----------------------------------------------------------------- lock
     def _acquire_lock(self, trigger: str, source_names: list[str], force: bool) -> int:
@@ -371,6 +395,7 @@ class SyncPipeline:
                             etag=row.etag if reason == "recheck" else "",
                             last_modified=row.last_modified if reason == "recheck" else "",
                             current_sha=row.content_sha256,
+                            local_path=row.local_path,
                         )
                     )
 
@@ -396,6 +421,10 @@ class SyncPipeline:
             return "new"
         if item.version_hint and row.version_hint and item.version_hint != row.version_hint:
             return "changed"
+        if row.fetch_status in ("ok", "no_text") and (row.extractor_version or 0) < (
+            EXTRACTOR_VERSION
+        ):
+            return "reprocess"
         if row.fetch_status == "error":
             permanent = row.fetch_error.startswith(("HTTP 404", "HTTP 410", "expected a PDF"))
             if row.fetch_attempts < MAX_FAST_RETRIES and not permanent:
@@ -428,6 +457,14 @@ class SyncPipeline:
         if inline is not None:
             content = inline.encode("utf-8")
             return FetchResult(status="ok", content=content, sha256=sha256_hex(content))
+        if item.reason == "reprocess" and item.local_path:
+            # Re-extraction only: use the stored copy when it is intact.
+            stored = Path(item.local_path)
+            if stored.is_file():
+                content = stored.read_bytes()
+                digest = sha256_hex(content)
+                if digest == item.current_sha:
+                    return FetchResult(status="ok", content=content, sha256=digest)
         return fetch_document(
             client,
             item.url,
@@ -505,7 +542,8 @@ class SyncPipeline:
                 if first_failure:
                     self._event(session, "fetch_failed", doc, run_id, result.error)
                 return None
-            if result.sha256 == doc.content_sha256 and doc.n_chunks > 0:
+            same_content = result.sha256 == doc.content_sha256 and doc.n_chunks > 0
+            if same_content and item.reason != "reprocess":
                 doc.fetched_at = utcnow()
                 doc.fetch_attempts = 0
                 doc.etag, doc.last_modified = result.etag, result.last_modified
@@ -548,24 +586,45 @@ class SyncPipeline:
                 return
 
             had_content = doc.n_chunks > 0
+            same_content = fetch.sha256 == doc.content_sha256
+            old_title = doc.title
+            if item.discovered.title_is_placeholder:
+                doc.title = choose_title(item.discovered.title, str(processed.get("title_guess")))
+
+            # Vectors of passages whose embedded text is unchanged are kept.
+            reusable: dict[tuple[str, str], tuple[bytes, str]] = {}
+            if had_content and old_title == doc.title:
+                for section, text, vector, embedder_id in session.execute(
+                    select(
+                        ChunkRow.section, ChunkRow.text, ChunkRow.embedding, ChunkRow.embedder_id
+                    ).where(ChunkRow.document_id == doc.id, ChunkRow.embedding.is_not(None))
+                ):
+                    reusable[(section, text)] = (vector, embedder_id)
+
             session.execute(delete(ChunkRow).where(ChunkRow.document_id == doc.id))
             chunks = processed["chunks"]
-            session.add_all(
-                ChunkRow(
-                    id=chunk["chunk_id"],
-                    document_id=doc.id,
-                    ordinal=chunk["ordinal"],
-                    section=chunk["section"][:500],
-                    section_number=chunk["section_number"][:40],
-                    page_start=chunk["page_start"],
-                    page_end=chunk["page_end"],
-                    text=chunk["text"],
-                    token_estimate=chunk["token_estimate"],
+            rows = []
+            for chunk in chunks:
+                section = chunk["section"][:500]
+                vector, embedder_id = reusable.get((section, chunk["text"]), (None, ""))
+                rows.append(
+                    ChunkRow(
+                        id=chunk["chunk_id"],
+                        document_id=doc.id,
+                        ordinal=chunk["ordinal"],
+                        section=section,
+                        section_number=chunk["section_number"][:40],
+                        page_start=chunk["page_start"],
+                        page_end=chunk["page_end"],
+                        text=chunk["text"],
+                        token_estimate=chunk["token_estimate"],
+                        embedding=vector,
+                        embedder_id=embedder_id,
+                    )
                 )
-                for chunk in chunks
-            )
-            if item.discovered.title_is_placeholder and processed.get("title_guess"):
-                doc.title = str(processed["title_guess"])[:300]
+            reused = sum(1 for row in rows if row.embedding is not None)
+            stats.vectors_reused += reused
+            session.add_all(rows)
             doc.content_sha256 = fetch.sha256
             doc.content_bytes = len(fetch.content)
             doc.etag, doc.last_modified = fetch.etag, fetch.last_modified
@@ -578,17 +637,22 @@ class SyncPipeline:
             doc.fetched_at = utcnow()
             doc.fetch_attempts = 0
             doc.fetch_error = ""
-            doc.indexed_at = None
+            doc.extractor_version = int(processed.get("extractor_version", 0))
+            doc.indexed_at = utcnow() if chunks and reused == len(chunks) else None
             doc.fetch_status = "ok" if chunks else "no_text"
-            doc.revision = (doc.revision or 0) + 1
 
             if not chunks:
                 stats.no_text += 1
                 doc.fetch_error = "no extractable text (scanned document without OCR?)"
+            elif item.reason == "reprocess" and same_content:
+                # Our extraction improved; the regulator's document did not change.
+                stats.reprocessed += 1
             elif had_content:
+                doc.revision = (doc.revision or 0) + 1
                 stats.updated += 1
                 self._event(session, "updated", doc, run_id, f"content changed ({item.reason})")
             else:
+                doc.revision = (doc.revision or 0) + 1
                 stats.added += 1
                 self._event(session, "added", doc, run_id, f"{len(chunks)} passages indexed")
 
@@ -626,6 +690,7 @@ class SyncPipeline:
                 )
             ).scalar_one()
         if not total and not stale:
+            self._mark_indexed()
             return
         logger.info("embedding %d new and %d stale chunks", total, stale)
 
@@ -656,7 +721,9 @@ class SyncPipeline:
                 stats.chunks_embedded += len(rows)
             if stats.chunks_embedded % (EMBED_BATCH * 8) < len(rows):
                 logger.info("embedded %d/%d chunks", stats.chunks_embedded, total + stale)
+        self._mark_indexed()
 
+    def _mark_indexed(self) -> None:
         with self.db.session() as session:
             session.execute(
                 update(Document)

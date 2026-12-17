@@ -17,6 +17,7 @@ import html as html_lib
 import logging
 import re
 import shutil
+import unicodedata
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -99,6 +100,58 @@ class ExtractedText:
 
 def _is_noise(line: str) -> bool:
     return any(pattern.match(line) for pattern in _NOISE_PATTERNS)
+
+
+_VOWELS = frozenset("aeiouyAEIOUY")
+_TOKEN_TRIM = ".,;:()[]{}\"'“”‘’!?-–—*•|"
+_CASE_FLIP = re.compile(r"[a-z]{2,}[A-Z]{3,}")
+#: A text-layer page with more garbled text than this is re-read with OCR.
+GARBLED_PAGE_RATIO = 0.3
+#: Lines with more garbled text than this are dropped (OCR'd contents leaders,
+#: scanned signatures, stamp noise).
+GARBLED_LINE_RATIO = 0.5
+
+
+def _garbled_token(token: str) -> bool:
+    if any(unicodedata.category(ch) == "Cc" for ch in token) or "\ufffd" in token:
+        return True
+    core = token.strip(_TOKEN_TRIM)
+    letters = [ch for ch in core if ch.isalpha()]
+    if len(core) >= 25 and len(letters) >= 0.8 * len(core) and "-" not in core and "/" not in core:
+        return True  # run-together glyph soup or a dot-leader smear
+    if (
+        len(letters) >= 4
+        and any(ch.islower() for ch in letters)
+        and not any(ch in _VOWELS for ch in letters)
+    ):
+        return True  # "wkh", "fffcceeesss": no vowels in a lower-case word
+    return len(core) >= 6 and bool(_CASE_FLIP.search(core))  # "opporWXQLWLHV"
+
+
+def garbage_ratio(text: str) -> float:
+    """Share of characters (in whitespace-separated tokens) that look garbled.
+
+    Catches PDFs whose text layer maps glyphs to the wrong characters (a common
+    fault in older CBN circulars, which then read like "6WUDWHJ\\ 1'(36"), and
+    the smears OCR leaves on dot leaders and stamps. Ordinary English prose,
+    tables of figures, acronyms and reference numbers all score near zero.
+    """
+    total = bad = 0
+    for token in text.split():
+        total += len(token)
+        if _garbled_token(token):
+            bad += len(token)
+    return bad / total if total else 0.0
+
+
+def drop_garbled_lines(text: str, min_chars: int = 20) -> str:
+    """Remove lines that are mostly garbled; short lines are left alone."""
+    kept = [
+        line
+        for line in text.splitlines()
+        if len(line.strip()) < min_chars or garbage_ratio(line) <= GARBLED_LINE_RATIO
+    ]
+    return "\n".join(kept)
 
 
 def clean_page_text(text: str) -> str:
@@ -195,7 +248,8 @@ def extract_pdf(path: Path, ocr: bool = True, ocr_max_pages: int = 150) -> Extra
                 logger.debug("page %d of %s failed: %s", index + 1, path.name, exc)
                 raw = ""
             text = clean_page_text(raw)
-            if len(re.sub(r"\s", "", text)) < MIN_TEXT_CHARS_PER_PAGE:
+            too_short = len(re.sub(r"\s", "", text)) < MIN_TEXT_CHARS_PER_PAGE
+            if too_short or (len(text) >= 200 and garbage_ratio(text) > GARBLED_PAGE_RATIO):
                 needs_ocr.append(index)
             pages.append(text)
             page.close()
@@ -212,14 +266,24 @@ def extract_pdf(path: Path, ocr: bool = True, ocr_max_pages: int = 150) -> Extra
                     ocr_text = ""
                 finally:
                     page.close()
-                if len(ocr_text) > len(pages[index]):
+                if _better_reading(ocr_text, pages[index]):
                     pages[index] = ocr_text
             method = "ocr" if len(ocr_targets) == len(pages) else "mixed"
     finally:
         pdf.close()
 
-    pages = strip_running_lines(pages)
+    pages = strip_running_lines([drop_garbled_lines(page) for page in pages])
     return ExtractedText(pages=pages, method=method, title_guess=guess_title(pages))
+
+
+def _better_reading(ocr_text: str, layer_text: str) -> bool:
+    """True when the OCR reading of a page should replace the text layer."""
+    if len(re.sub(r"\s", "", layer_text)) < MIN_TEXT_CHARS_PER_PAGE:
+        return len(ocr_text) > len(layer_text)
+    # The text layer was garbled: take OCR if it is cleaner and not much shorter.
+    return garbage_ratio(ocr_text) < garbage_ratio(layer_text) and len(ocr_text) >= 0.5 * len(
+        layer_text
+    )
 
 
 class _HTMLToText(HTMLParser):
@@ -283,8 +347,38 @@ def extract_html(markup: str, lines_per_page: int = 60) -> ExtractedText:
     return ExtractedText(pages=pages or [""], method="html", title_guess=guess_title(pages))
 
 
+def _title_like(line: str, max_chars: int = 90) -> bool:
+    letters = sum(ch.isalpha() for ch in line)
+    return (
+        0 < len(line) <= max_chars
+        and letters >= 0.6 * len(line)
+        and "@" not in line
+        and garbage_ratio(line) < 0.2
+    )
+
+
 def guess_title(pages: list[str]) -> str:
-    """First substantial line of the document, used to replace a placeholder title."""
+    """Guess a document's title from its opening lines.
+
+    Cover pages often set the title over several short lines ("Nigeria Data /
+    Protection / Commission / Annual Report"), so the first block of short,
+    title-like lines is joined. Falls back to the first substantial line.
+    """
+    for page in pages[:2]:
+        block: list[str] = []
+        for line in page.splitlines():
+            candidate = line.strip("# ").strip()
+            if not candidate:
+                if block:
+                    break
+                continue
+            if _title_like(candidate) and len(block) < 4:
+                block.append(candidate)
+            elif block:
+                break
+        title = re.sub(r"\s+", " ", " ".join(block)).strip()
+        if 12 <= len(title) <= 200 and len(title.split()) >= 3:
+            return title
     for page in pages[:2]:
         for line in page.splitlines():
             candidate = line.strip("# ").strip()

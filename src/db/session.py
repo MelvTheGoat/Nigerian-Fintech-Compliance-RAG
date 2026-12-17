@@ -7,16 +7,19 @@ changes between the two.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event, select
+from sqlalchemy import Engine, create_engine, event, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.config import get_settings
 from src.db.models import Base, KeyValue, utcnow
+
+logger = logging.getLogger(__name__)
 
 CORPUS_VERSION_KEY = "corpus_version"
 
@@ -57,6 +60,44 @@ def make_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=10, future=True)
 
 
+def add_missing_columns(engine: Engine) -> list[str]:
+    """Add columns that the models define but an existing database lacks.
+
+    ``create_all`` creates missing tables but never alters existing ones. New
+    columns are always added with a server default, so this forward-only step
+    is all an upgrade needs; nothing is ever dropped or renamed here.
+
+    Returns:
+        ``table.column`` names that were added.
+    """
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+    added: list[str] = []
+    with engine.begin() as conn:
+        for table in Base.metadata.sorted_tables:
+            if table.name not in existing_tables:
+                continue
+            present = {col["name"] for col in inspector.get_columns(table.name)}
+            for column in table.columns:
+                if column.name in present:
+                    continue
+                col_type = column.type.compile(dialect=engine.dialect)
+                default = column.default.arg if column.default is not None else None
+                clause = ""
+                if isinstance(default, bool):
+                    clause = f" DEFAULT {'TRUE' if default else 'FALSE'}"
+                elif isinstance(default, int | float):
+                    clause = f" DEFAULT {default}"
+                elif isinstance(default, str):
+                    clause = " DEFAULT '" + default.replace("'", "''") + "'"
+                ddl = f'ALTER TABLE "{table.name}" ADD COLUMN "{column.name}" {col_type}{clause}'
+                conn.execute(text(ddl))
+                added.append(f"{table.name}.{column.name}")
+    if added:
+        logger.info("database upgraded: added %s", ", ".join(added))
+    return added
+
+
 class Database:
     """Owns an engine and hands out sessions."""
 
@@ -70,6 +111,7 @@ class Database:
         self.engine = make_engine(url)
         self._sessionmaker = sessionmaker(self.engine, expire_on_commit=False, future=True)
         Base.metadata.create_all(self.engine)
+        add_missing_columns(self.engine)
 
     @contextmanager
     def session(self) -> Iterator[Session]:

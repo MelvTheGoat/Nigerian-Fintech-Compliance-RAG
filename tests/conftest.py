@@ -1,179 +1,230 @@
 """Shared fixtures.
 
-Every fixture here is hermetic: no network, no model download, no API key. The
-fixture corpus is tiny and synthetic so that assertions can be exact, and the
-:class:`HashingEmbedder` stands in for MiniLM so tests never touch the network.
+Every fixture is hermetic: no network, no model download, no API key. The
+regulators' websites are replaced by an in-memory :class:`FakeRegulator` served
+through ``httpx.MockTransport``, PDFs are generated on the fly, and the
+:class:`HashingEmbedder` stands in for the real embedding model.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import sys
+from collections.abc import Iterator
+from datetime import date
+from io import BytesIO
 from pathlib import Path
 
+import httpx
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.ingest.chunking import chunk_document  # noqa: E402
-from src.ingest.extract import load_corpus  # noqa: E402
-from src.ingest.schema import Chunk, ParsedDocument, Section  # noqa: E402
-from src.retrieval.bm25 import BM25Index  # noqa: E402
+from src.config import Settings, get_settings  # noqa: E402
+from src.db.session import Database  # noqa: E402
 from src.retrieval.embedder import HashingEmbedder  # noqa: E402
-from src.retrieval.pipeline import HybridRetriever  # noqa: E402
-from src.retrieval.store import IndexManifest, SearchIndex  # noqa: E402
+from src.retrieval.manager import IndexManager  # noqa: E402
+from src.sources.base import DiscoveredDocument  # noqa: E402
+from src.sync.pipeline import SyncPipeline  # noqa: E402
 
-FIXTURE_DOC_A = """---
-doc_id: test-act
-title: Test Data Act 2024
-issuer: Test Regulator
-doc_type: act
-effective_date: "2024-01-01"
-source_url: https://example.invalid/test-act.pdf
-authoritative: true
----
+BASE = "https://regulator.test"
 
-# TEST DATA ACT 2024
 
-## 1. Short title
+def make_pdf(pages: list[str]) -> bytes:
+    """Build a text PDF with one string per page (lines split on newlines)."""
+    from fpdf import FPDF
 
-This Act may be cited as the Test Data Act 2024.
+    pdf = FPDF()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    for text in pages:
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=11)
+        for line in text.splitlines():
+            pdf.multi_cell(0, 6, line or " ", new_x="LMARGIN", new_y="NEXT")
+    buffer = BytesIO()
+    pdf.output(buffer)
+    return buffer.getvalue()
 
-## 12. Breach notification
 
-Where a personal data breach occurs, the controller shall notify the Regulator
-within 48 hours of becoming aware of the breach. The notification shall describe
-the categories of data subjects affected and the remedial measures taken.
+DATA_ACT_PAGES = [
+    "TEST DATA PROTECTION ACT, 2023\n\nPART I - PRELIMINARY\n\n"
+    "1. Objectives\nThe objectives of this Act are to safeguard the fundamental rights "
+    "and freedoms of data subjects and to regulate the processing of personal data.",
+    "PART VII - DATA SECURITY\n\n40. Personal data breaches\n"
+    "(2) A data controller shall, within 72 hours of becoming aware of a breach which is "
+    "likely to result in a risk to the rights and freedoms of individuals, notify the "
+    "Commission of the breach and describe the nature of the breach.\n"
+    "(3) Where the breach is likely to result in a high risk, the controller shall "
+    "immediately communicate the breach to the data subject in plain and clear language.",
+]
 
-## 20. Penalties
+TIERS_CIRCULAR_PAGES = [
+    "CIRCULAR TO ALL BANKS AND OTHER FINANCIAL INSTITUTIONS\n\n"
+    "3.1 Tier 1 accounts\nA Tier 1 account shall have a maximum single deposit of N50,000 "
+    "and a maximum cumulative balance of N300,000. Customers may open Tier 1 accounts with "
+    "basic customer information only.\n\n"
+    "3.2 Tier 2 accounts\nA Tier 2 account shall have a maximum single deposit of N100,000 "
+    "and a maximum cumulative balance of N500,000, and requires verification of the "
+    "customer's Bank Verification Number.",
+]
 
-A controller that contravenes section 12 is liable to a fine of the greater of
-N5,000,000 and 1% of annual turnover.
-"""
+OLD_TIERS_PAGES = [
+    "CIRCULAR ON ACCOUNT TIERS (SUPERSEDED EDITION)\n\n"
+    "3.1 Tier 1 accounts\nA Tier 1 account shall have a maximum single deposit of N20,000 "
+    "and a maximum cumulative balance of N200,000. Customers may open Tier 1 accounts with "
+    "basic customer information only.",
+]
 
-FIXTURE_DOC_B = """---
-doc_id: test-circular
-title: Test Account Tiers Circular
-issuer: Test Central Bank
-doc_type: circular
-effective_date: "2023-06-01"
-authoritative: true
----
+NEWS_HTML = (
+    "<h1>Commission fines a lender for data breach</h1>"
+    "<p>The Commission imposed a fine of N10,000,000 on a digital lender after an "
+    "investigation found that customer data was disclosed without a lawful basis.</p>"
+)
 
-# TEST ACCOUNT TIERS CIRCULAR
 
-## 3. Tier 1 accounts
+class FakeRegulator:
+    """A regulator website: listings for discovery plus files for download."""
 
-A Tier 1 account has a maximum single deposit of N20,000 and a maximum cumulative
-balance of N100,000. No identity document is required at account opening.
+    name = "fake"
 
-## 4. Tier 2 accounts
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {
+            f"{BASE}/data-act.pdf": make_pdf(DATA_ACT_PAGES),
+            f"{BASE}/tiers-2026.pdf": make_pdf(TIERS_CIRCULAR_PAGES),
+            f"{BASE}/tiers-2014.pdf": make_pdf(OLD_TIERS_PAGES),
+        }
+        self.listing: list[DiscoveredDocument] = [
+            DiscoveredDocument(
+                source="fake",
+                issuer="NDPC",
+                url=f"{BASE}/data-act.pdf",
+                title="Test Data Protection Act, 2023",
+                published_date=date(2023, 6, 12),
+                doc_type="act",
+                category="Data Protection Law",
+                version_hint="v1",
+            ),
+            DiscoveredDocument(
+                source="fake",
+                issuer="CBN",
+                url=f"{BASE}/tiers-2026.pdf",
+                title="Revised Three-Tiered KYC Requirements",
+                published_date=date(2026, 3, 2),
+                reference="FPR/DIR/GEN/CIR/07/099",
+                doc_type="circular",
+                category="Financial Policy & Regulation",
+                version_hint="v1",
+            ),
+            DiscoveredDocument(
+                source="fake",
+                issuer="CBN",
+                url=f"{BASE}/tiers-2014.pdf",
+                title="Three-Tiered KYC Requirements (2014)",
+                published_date=date(2014, 1, 20),
+                reference="FPR/DIR/GEN/CIR/01/012",
+                doc_type="circular",
+                category="Financial Policy & Regulation",
+                status="superseded",
+                status_note="Replaced by the 2026 revision.",
+                version_hint="v1",
+            ),
+            DiscoveredDocument(
+                source="fake",
+                issuer="NDPC",
+                url=f"{BASE}/news/fine",
+                title="Commission fines a lender for data breach",
+                published_date=date(2026, 11, 2),
+                doc_type="news",
+                category="News",
+                media_type="html",
+                inline_content=NEWS_HTML,
+            ),
+        ]
+        self.requests: list[str] = []
 
-A Tier 2 account has a maximum single deposit of N40,000 and requires a verified
-means of identification.
-"""
+    def discover(self, client: httpx.Client) -> list[DiscoveredDocument]:
+        return [dataclasses.replace(doc, feeds=list(doc.feeds)) for doc in self.listing]
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        self.requests.append(url)
+        if url in self.files:
+            return httpx.Response(
+                200, content=self.files[url], headers={"content-type": "application/pdf"}
+            )
+        return httpx.Response(404)
+
+    def client(self) -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(self.handler))
 
 
 @pytest.fixture
-def corpus_dir(tmp_path: Path) -> Path:
-    """Create a two-document fixture corpus on disk.
-
-    Args:
-        tmp_path: pytest temporary directory.
-
-    Returns:
-        Path to the corpus directory.
-    """
-    directory = tmp_path / "corpus"
-    directory.mkdir()
-    (directory / "test_act.md").write_text(FIXTURE_DOC_A, encoding="utf-8")
-    (directory / "test_circular.md").write_text(FIXTURE_DOC_B, encoding="utf-8")
-    return directory
-
-
-@pytest.fixture
-def documents(corpus_dir: Path) -> list[ParsedDocument]:
-    """Parse the fixture corpus.
-
-    Args:
-        corpus_dir: Fixture corpus directory.
-
-    Returns:
-        Parsed documents.
-    """
-    return load_corpus(corpus_dir)
+def settings(tmp_path: Path) -> Settings:
+    """Settings pointing at a throwaway database and data directory."""
+    return dataclasses.replace(
+        get_settings(),
+        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        data_dir=tmp_path / "data",
+        embedding_backend="hashing",
+        enable_reranker=False,
+        llm_provider="stub",
+        llm_api_key="",
+        llm_model="",
+        sync_enabled=False,
+        sync_workers=2,
+        ocr_enabled=False,
+        admin_token="test-admin-token",
+        rate_limit_requests=1000,
+        daily_request_cap=0,
+        retrieval_top_k=5,
+        max_chunks_per_document=3,
+        cors_origins=["*"],
+        web_dist_dir=tmp_path / "no-web",
+    )
 
 
 @pytest.fixture
-def chunks(documents: list[ParsedDocument]) -> list[Chunk]:
-    """Chunk the fixture corpus with the default strategy.
+def db(settings: Settings) -> Database:
+    """An empty database."""
+    return Database(settings.database_url)
 
-    Args:
-        documents: Parsed fixture documents.
 
-    Returns:
-        All chunks across documents.
-    """
-    result: list[Chunk] = []
-    for document in documents:
-        result.extend(chunk_document(document))
-    return result
+@pytest.fixture
+def regulator() -> FakeRegulator:
+    """A fake regulator website."""
+    return FakeRegulator()
 
 
 @pytest.fixture
 def embedder() -> HashingEmbedder:
-    """Return the offline embedder used throughout the tests."""
+    """The download-free embedder."""
     return HashingEmbedder()
 
 
-@pytest.fixture
-def search_index(chunks: list[Chunk], embedder: HashingEmbedder) -> SearchIndex:
-    """Build an in-memory search index over the fixture corpus.
-
-    Args:
-        chunks: Fixture chunks.
-        embedder: Offline embedder.
-
-    Returns:
-        A ready-to-query index.
-    """
-    texts = [c.embedding_text for c in chunks]
-    vectors = embedder.encode(texts)
-    manifest = IndexManifest(
-        built_at=IndexManifest.now(),
-        embedder_id=embedder.embedder_id,
-        embedding_dim=embedder.dim,
-        chunking_strategy="section",
-        chunk_max_chars=1200,
-        chunk_overlap_chars=180,
-        n_chunks=len(chunks),
-        n_documents=len({c.doc_id for c in chunks}),
-        documents=[],
-        corpus_dir="fixture",
-        authoritative_corpus=True,
-    )
-    return SearchIndex(
-        chunks=chunks,
-        vectors=vectors,
-        bm25=BM25Index().fit(texts),
-        manifest=manifest,
+def make_pipeline(
+    db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> SyncPipeline:
+    """A pipeline wired to the fake regulator."""
+    return SyncPipeline(
+        db, settings, embedder=embedder, sources=[regulator], client=regulator.client()
     )
 
 
 @pytest.fixture
-def retriever(search_index: SearchIndex, embedder: HashingEmbedder) -> HybridRetriever:
-    """Build a retriever over the fixture index.
-
-    Args:
-        search_index: Fixture index.
-        embedder: Offline embedder, matching the one that built the index.
-
-    Returns:
-        The retriever.
-    """
-    return HybridRetriever(index=search_index, embedder=embedder, top_k=3, candidates=10)
+def synced_db(
+    db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> Database:
+    """A database after one successful sync of the fake regulator."""
+    make_pipeline(db, settings, regulator, embedder).run(trigger="test")
+    return db
 
 
 @pytest.fixture
-def sample_section() -> Section:
-    """A standalone section for chunking unit tests."""
-    return Section(heading="5. Example", text="Body text.", page_start=1, page_end=1, number="5")
+def index_manager(
+    synced_db: Database, settings: Settings, embedder: HashingEmbedder
+) -> Iterator[IndexManager]:
+    """An index over the synced corpus."""
+    manager = IndexManager(synced_db, settings, embedder=embedder)
+    manager.reload(force=True)
+    yield manager
+    manager.stop()

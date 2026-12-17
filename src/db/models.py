@@ -78,6 +78,7 @@ class Document(Base):
     n_pages: Mapped[int] = mapped_column(Integer, default=0)
     text_chars: Mapped[int] = mapped_column(Integer, default=0)
     extraction: Mapped[str] = mapped_column(String(20), default="")
+    extractor_version: Mapped[int] = mapped_column(Integer, default=0)
     n_chunks: Mapped[int] = mapped_column(Integer, default=0)
     revision: Mapped[int] = mapped_column(Integer, default=0)
     listed: Mapped[bool] = mapped_column(default=True)

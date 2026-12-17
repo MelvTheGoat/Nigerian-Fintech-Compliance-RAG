@@ -73,6 +73,7 @@ class Chunk:
         doc_type: Instrument type (``regulation``, ``circular``...).
         category: Subject area.
         status: ``active``, ``exposure_draft``, ``superseded``...
+        status_note: Why the status applies (e.g. what superseded it).
         ordinal: Position of the chunk within its document.
         token_estimate: Rough token count, for context budgeting.
     """
@@ -92,6 +93,7 @@ class Chunk:
     doc_type: str = ""
     category: str = ""
     status: str = "active"
+    status_note: str = ""
     ordinal: int = 0
     token_estimate: int = 0
 

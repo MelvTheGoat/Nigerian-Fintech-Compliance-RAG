@@ -18,6 +18,12 @@ from src.ingest.schema import DocumentMeta
 
 logger = logging.getLogger(__name__)
 
+#: Bump whenever extraction, sectioning or chunking changes in a way that
+#: should reach documents already in the corpus. The next sync re-processes
+#: every document stamped with an older version (from the stored copy when
+#: one is kept), reusing the vectors of passages whose text did not change.
+EXTRACTOR_VERSION = 2
+
 # Each worker process OCRs one page at a time; letting Tesseract spawn its own
 # thread pool on top of that oversubscribes the CPU.
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
@@ -57,6 +63,7 @@ def process_file(
             "method": extracted.method,
             "text_chars": extracted.n_chars,
             "title_guess": extracted.title_guess,
+            "extractor_version": EXTRACTOR_VERSION,
         }
     except Exception as exc:  # one bad file must never stop a sync
         logger.warning("processing %s failed: %s", path, exc)

@@ -55,6 +55,7 @@ CURATED: dict[str, dict[str, Any]] = {
         "Processors of Major Importance (2024)",
         "doc_type": "guidance",
         "published_date": date(2024, 12, 19),
+        "reference": "NDPC/HQ/GN/VOL.03/B/24",
         "category": "Registration & Compliance",
     },
     "guidance-notice-on-cpd-for-data-protection-officers.pdf": {
@@ -95,14 +96,44 @@ CURATED: dict[str, dict[str, Any]] = {
         "category": "Public Sector",
     },
     "annualreport2023.pdf": {"title": "NDPC Annual Report 2023", "doc_type": "report"},
-    "guidance_notice.pdf": {"doc_type": "guidance", "category": "Registration & Compliance"},
-    "registration.pdf": {"doc_type": "guidance", "category": "Registration & Compliance"},
+    "ndpc-annual-report-2024.pdf": {"title": "NDPC Annual Report 2024", "doc_type": "report"},
+    "ndpc-annual-report-2025-1.pdf": {"title": "NDPC Annual Report 2025", "doc_type": "report"},
+    "guidance_notice.pdf": {
+        "title": "Guidance Notice on the Filing of Data Protection Compliance Audit Returns "
+        "(CAR) for 2022",
+        "doc_type": "guidance",
+        "category": "Registration & Compliance",
+    },
+    "registration.pdf": {
+        "title": "Guidance Notice on the Registration of Data Controllers and Data "
+        "Processors of Major Importance (first edition)",
+        "doc_type": "guidance",
+        "category": "Registration & Compliance",
+        "status": "superseded",
+        "status_note": "An updated edition of this guidance notice was issued on 19 December 2024.",
+    },
+    "coc.pdf": {
+        "title": "Code of Conduct for Data Protection Compliance Organisations (DPCOs) 2023",
+        "doc_type": "code",
+        "category": "Registration & Compliance",
+    },
+    "srap.pdf": {
+        "title": "Nigeria Data Protection Strategic Roadmap and Action Plan (NDP-SRAP) 2023-2027",
+        "doc_type": "policy",
+        "category": "Data Protection Strategy",
+    },
+    "ndpr-lite-performance-report-2o19-2o2o.pdf": {
+        "title": "Nigeria Data Protection Regulation Performance Report 2019-2020 (NITDA)",
+        "doc_type": "report",
+    },
 }
 
-#: Uploads that are not regulatory content in English.
+#: Uploads that are not regulatory content in English, or were written by
+#: someone other than the regulator (a civil-society survey, a ministry policy).
 _EXCLUDE = re.compile(
     r"book_ndpact_(hausa|igbo|yoruba)|agenda|data_protection_bill|journal|bulletin|"
-    r"annual-report-\d{4}-1-1\.pdf$",
+    r"annual-report-\d{4}-1-1\.pdf$|dpa-report-\d*\.pdf$|"
+    r"national_digital_economy_policy",
     re.I,
 )
 
@@ -135,6 +166,7 @@ def _upload_date(url: str) -> date | None:
 
 def _title_from_filename(url: str) -> str:
     stem = url.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    stem = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", stem)
     stem = re.sub(r"[-_]+", " ", stem)
     stem = re.sub(r"\s+\d$", "", stem).strip()
     return stem[:1].upper() + stem[1:] if stem else "NDPC document"
@@ -192,7 +224,8 @@ class NDPCSource:
         placeholder = not title or title.replace(" ", "").lower() in filename.replace(
             "-", ""
         ).replace("_", "")
-        title = title or _title_from_filename(url)
+        if placeholder:
+            title = _title_from_filename(url)
         doc_type = curated.get("doc_type") or classify_doc_type(title)
         return DiscoveredDocument(
             source=self.name,
