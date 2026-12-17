@@ -210,10 +210,15 @@ ServicesDep = Annotated[Services, Depends(get_services)]
 
 def client_key(request: Request, settings: Settings) -> str:
     """Identify the caller for rate limiting."""
-    if settings.trust_proxy_headers:
-        forwarded = request.headers.get("x-forwarded-for", "")
+    hops = settings.trusted_proxies
+    if hops > 0:
+        header = request.headers.get("x-forwarded-for", "")
+        forwarded = [part.strip() for part in header.split(",") if part.strip()]
         if forwarded:
-            return forwarded.split(",")[0].strip()
+            # Each trusted proxy appends the address it received the request
+            # from, so the caller is ``hops`` entries from the right. Entries
+            # further left were sent by the caller and could be forged.
+            return forwarded[-hops] if len(forwarded) >= hops else forwarded[0]
     return request.client.host if request.client else "unknown"
 
 

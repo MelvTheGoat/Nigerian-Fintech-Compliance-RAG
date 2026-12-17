@@ -73,8 +73,10 @@ your-domain.example {
 }
 ```
 
-Keep `TRUST_PROXY_HEADERS=1` behind a proxy so rate limits apply per visitor,
-and set it to `0` if the API is exposed directly.
+`TRUSTED_PROXIES` is the number of reverse proxies in front of the API: `1`
+for a single Caddy or nginx, `0` if the API is exposed directly. Rate limits
+then apply per visitor and cannot be dodged by sending a forged
+`X-Forwarded-For` header.
 
 **Backups:** `docker compose exec db pg_dump -U compliance compliance | gzip > backup.sql.gz`.
 The corpus can always be rebuilt from the regulators' websites; the database
@@ -139,6 +141,10 @@ container starts and loads the index (about 20–40 seconds). Set
 
 Streaming answers work on Cloud Run as long as the request timeout is longer
 than the slowest answer; 300 seconds is ample.
+
+Cloud Run's front end appends the caller's address to `X-Forwarded-For`, so
+the default `TRUSTED_PROXIES=1` is right. Behind an external HTTPS load
+balancer, which appends its own address as well, set `TRUSTED_PROXIES=2`.
 
 ### 4. The updater as a scheduled job
 

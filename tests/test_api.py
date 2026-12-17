@@ -187,6 +187,25 @@ def test_rate_limit(synced_db: Database, settings: Settings, embedder: HashingEm
     assert codes[2] == 429
 
 
+def test_rate_limit_ignores_forged_forwarding(
+    synced_db: Database, settings: Settings, embedder: HashingEmbedder
+) -> None:
+    limited = dataclasses.replace(
+        settings, rate_limit_requests=2, rate_limit_window_seconds=60, trusted_proxies=1
+    )
+    with _client(limited, synced_db, embedder) as test_client:
+        codes = [
+            test_client.post(
+                "/api/search",
+                json={"query": "tier"},
+                # The caller varies the part it controls; the proxy's entry is constant.
+                headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.7"},
+            ).status_code
+            for i in range(3)
+        ]
+    assert codes[2] == 429
+
+
 def test_daily_cap_is_shared(
     synced_db: Database, settings: Settings, embedder: HashingEmbedder
 ) -> None:
