@@ -1,0 +1,178 @@
+# Evaluation questions for the live CBN + NDPC corpus.
+#
+# Every expected fact was checked against the regulator's own text in the
+# corpus (the passage, clause and page are noted). Re-check a question when
+# the regulator issues a newer instrument on the same subject.
+#
+# Fields:
+#   id           stable identifier
+#   question     as a compliance officer would type it
+#   type         in_scope | out_of_scope
+#   expect_docs  title fragments (case-insensitive); a retrieved passage from
+#                any matching document counts as relevant
+#   expect_facts strings a correct answer must contain; "a|b" accepts either
+#   source       where the fact was verified
+
+questions:
+  # ------------------------------------------------------------ NDPC / NDPA
+  - id: ndpa-breach-deadline
+    question: How quickly must a data controller notify the NDPC of a personal data breach?
+    type: in_scope
+    expect_docs: ["Nigeria Data Protection Act, 2023", "General Application and Implementation Directive"]
+    expect_facts: ["72 hours"]
+    source: NDPA 2023 s.40(2), p.25-26
+
+  - id: ndpa-penalty-major-importance
+    question: What is the maximum penalty for a data controller of major importance under the NDPA?
+    type: in_scope
+    expect_docs: ["Nigeria Data Protection Act, 2023", "Filing of Data Protection Compliance Audit Returns", "FAQ"]
+    expect_facts: ["10,000,000|10 million", "2%"]
+    source: NDPA 2023 s.48(4), p.31
+
+  - id: ndpa-dpo-contract
+    question: Can a Data Protection Officer be engaged on a service contract instead of being an employee?
+    type: in_scope
+    expect_docs: ["Nigeria Data Protection Act, 2023", "General Application and Implementation Directive"]
+    expect_facts: ["service contract"]
+    source: NDPA 2023 s.32(2), p.21
+
+  - id: gaid-compliance-audit-returns
+    question: When must a data controller of major importance file its compliance audit returns, and when is the first audit due?
+    type: in_scope
+    expect_docs: ["General Application and Implementation Directive"]
+    expect_facts: ["31st of March|31 March", "fifteen (15) months|15 months"]
+    source: GAID 2025 Article 7(b)-(c)
+
+  - id: ndpc-registration-major-importance
+    question: Which organisations must register with the NDPC as data controllers or processors of major importance?
+    type: in_scope
+    expect_docs: ["Registration of Data Controllers", "Nigeria Data Protection Act, 2023", "General Application and Implementation Directive"]
+    expect_facts: ["major importance"]
+    source: NDPA 2023 s.44; Guidance Notice NDPC/HQ/GN/VOL.03/B/24
+
+  # ------------------------------------------------------------ CBN cyber
+  - id: cbn-cyber-incident-reporting
+    question: How soon must a bank report a cyber incident to the CBN?
+    type: in_scope
+    expect_docs: ["Risk-Based Cybersecurity Framework"]
+    expect_facts: ["24 hours"]
+    source: CBN Risk-Based Cybersecurity Framework (2024) s.5.0(v), p.25
+
+  - id: cbn-cyber-penetration-test
+    question: How often must a third-party penetration test be carried out under the CBN cybersecurity framework?
+    type: in_scope
+    expect_docs: ["Risk-Based Cybersecurity Framework"]
+    expect_facts: ["annually|annual|yearly"]
+    source: CBN Risk-Based Cybersecurity Framework (2024) s.2.2(iii), p.15
+
+  - id: cbn-cyber-vulnerability-scans
+    question: How frequently must internal vulnerability scans be done by supervised financial institutions?
+    type: in_scope
+    expect_docs: ["Risk-Based Cybersecurity Framework"]
+    expect_facts: ["quarterly"]
+    source: CBN Risk-Based Cybersecurity Framework (2024) s.2.2(iv), p.15
+
+  # ------------------------------------------------------------ CBN payments & digital assets
+  - id: va-systemic-stablecoin
+    question: When does a stablecoin become a systemic stablecoin under the CBN virtual asset regulations?
+    type: in_scope
+    expect_docs: ["Non-Security Virtual Assets"]
+    expect_facts: ["500,000,000,000|500 billion|five hundred billion", "thirty consecutive days|30 consecutive days", "5,000,000|five million|5 million"]
+    source: Regulations for the Operations of Non-Security Virtual Assets (2026) Clause 3.6, p.26
+
+  - id: vasp-bank-accounts
+    question: Can a bank open an account for a virtual asset service provider, and under what condition?
+    type: in_scope
+    expect_docs: ["Virtual Assets Service Providers"]
+    expect_facts: ["designated"]
+    source: Guidelines on Operations of Bank Accounts for VASPs (2024) s.7.1, p.6
+
+  - id: contactless-limits
+    question: What are the transaction limits for contactless payments in Nigeria?
+    type: in_scope
+    expect_docs: ["Contactless"]
+    expect_facts: ["15,000", "50,000"]
+    source: Transaction Limits on Contactless Payments (2023), p.1
+
+  - id: open-banking-api-categories
+    question: Which API categories must be covered in open banking API performance reports?
+    type: in_scope
+    expect_docs: ["Open Banking"]
+    expect_facts: ["Registration", "MetaData|Metadata|Meta Data", "Transact"]
+    source: Operational Guidelines for Open Banking (2023) s.8.8.1, p.19
+
+  - id: psb-minimum-capital
+    question: What is the minimum capital requirement for a Payment Service Bank?
+    type: in_scope
+    expect_docs: ["Payment Service Banks", "Monetary, Credit, Foreign Trade"]
+    expect_facts: ["5 billion|5.00 billion|N5"]
+    source: Monetary, Credit, Foreign Trade and Exchange Policy Guidelines 2022 s.3.8.7.9(iii), p.141
+
+  - id: remittance-aggregator-participants
+    question: Who can participate under the CBN framework for remittance aggregators and sub-agents?
+    type: in_scope
+    expect_docs: ["Remittance Aggregators"]
+    expect_facts: ["IMTO"]
+    source: Regulatory Framework for Remittance Aggregators and Sub-Agents (Dec 2026) para 1, p.1
+
+  # ------------------------------------------------------------ CBN KYC, AML, consumers
+  - id: tiered-kyc-level-one
+    question: What is the maximum single deposit for a Tier 1 (Level 1) savings account?
+    type: in_scope
+    expect_docs: ["Three Tiered KYC", "Three-Tiered KYC"]
+    expect_facts: ["20,000|50,000"]
+    source: Circular on Three Tiered KYC (2013), Level 1, p.4
+
+  - id: aml-record-retention
+    question: How long must financial institutions keep customer and transaction records under AML/CFT rules?
+    type: in_scope
+    expect_docs: ["Money Laundering"]
+    expect_facts: ["5 years|five years|five (5) years"]
+    source: CBN AML/CFT Regulations; Guidance Note on AML/CFT for OFIs (2022) s.9.2, p.54
+
+  - id: sanctions-nigsac-ofac
+    question: What must financial institutions do under the CBN circular on NIGSAC and OFAC sanctions designations?
+    type: in_scope
+    expect_docs: ["Sanctions Designations"]
+    expect_facts: ["screen", "freez"]
+    source: Implementation of Sanctions Designations – NIGSAC and OFAC (June 2026), p.2
+
+  - id: consumer-enquiry-response
+    question: Within how many days must a financial institution respond to a customer's enquiry or request?
+    type: in_scope
+    expect_docs: ["Consumer Protection Regulations"]
+    expect_facts: ["five (5) working days|5 working days|five working days"]
+    source: CBN Consumer Protection Regulations (2019) s.3.2.6, p.8
+
+  - id: consumer-loan-default-notice
+    question: When must a deposit money bank tell a borrower that a default charge will be applied?
+    type: in_scope
+    expect_docs: ["Consumer Protection Regulations"]
+    expect_facts: ["3 days", "7 days"]
+    source: CBN Consumer Protection Regulations (2019) s.4.6, p.16
+
+  - id: bvn-watch-list
+    question: What is the BVN watch-list for the Nigerian banking industry?
+    type: in_scope
+    expect_docs: ["Bank Verification Number"]
+    expect_facts: ["watch"]
+    source: Revised Regulatory Framework for BVN Operations and Watch-List (2021)
+
+  # ------------------------------------------------------------ out of scope
+  - id: oos-kenya
+    question: How many hours does Kenya's Data Protection Act give to report a breach?
+    type: out_of_scope
+    expect_docs: []
+    expect_facts: []
+
+  - id: oos-recipe
+    question: What is a good recipe for jollof rice?
+    type: out_of_scope
+    expect_docs: []
+    expect_facts: []
+
+  - id: oos-football
+    question: Who won the 2022 FIFA World Cup?
+    type: out_of_scope
+    expect_docs: []
+    expect_facts: []
