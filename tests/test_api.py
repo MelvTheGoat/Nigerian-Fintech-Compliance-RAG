@@ -46,7 +46,22 @@ def _events(body: str) -> list[tuple[str, dict]]:
 
 def test_health_and_ready(client: TestClient) -> None:
     assert client.get("/api/health").json()["status"] == "ok"
-    assert client.get("/api/ready").status_code == 200
+    ready = client.get("/api/ready")
+    assert ready.status_code == 200
+    assert ready.json()["passages"] > 0
+
+
+def test_empty_corpus_is_not_ready(
+    db: Database, settings: Settings, embedder: HashingEmbedder
+) -> None:
+    with _client(settings, db, embedder) as test_client:
+        deadline = time.time() + 30
+        while not test_client.get("/api/health").json()["index_ready"]:
+            assert time.time() < deadline, "index did not load"
+            time.sleep(0.05)
+        response = test_client.get("/api/ready")
+        assert response.status_code == 503
+        assert response.json() == {"ready": False, "passages": 0}
 
 
 def test_meta_counts_the_corpus(client: TestClient) -> None:

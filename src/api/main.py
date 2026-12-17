@@ -19,7 +19,7 @@ Endpoints (all JSON unless noted):
 * ``GET /api/meta``: corpus counts and filter options for the client.
 * ``POST /api/feedback``: thumbs up or down on an answer.
 * ``POST /api/admin/sync``, ``/api/admin/reload``: operator actions (bearer token).
-* ``GET /api/health`` (liveness) and ``/api/ready`` (index loaded).
+* ``GET /api/health`` (liveness) and ``/api/ready`` (a non-empty index is loaded).
 """
 
 from __future__ import annotations
@@ -368,8 +368,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
 
     @app.get("/api/ready")
     def ready(services: ServicesDep) -> JSONResponse:
-        ok = services.index.ready
-        return JSONResponse({"ready": ok}, status_code=200 if ok else 503)
+        # Ready means able to answer: an index is loaded and it is not empty.
+        passages = len(services.index.index) if services.index.ready else 0
+        ok = passages > 0
+        return JSONResponse({"ready": ok, "passages": passages}, status_code=200 if ok else 503)
 
     # ------------------------------------------------------------ ask & search
     @app.post("/api/ask", response_model=None)
