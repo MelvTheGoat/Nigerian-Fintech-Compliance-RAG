@@ -105,8 +105,8 @@ class Settings:
     )
 
     # --- Retrieval ------------------------------------------------------------
-    top_k: int = field(default_factory=lambda: _env_int("RETRIEVAL_TOP_K", 8))
-    candidates: int = field(default_factory=lambda: _env_int("RETRIEVAL_CANDIDATES", 60))
+    retrieval_top_k: int = field(default_factory=lambda: _env_int("RETRIEVAL_TOP_K", 8))
+    retrieval_candidates: int = field(default_factory=lambda: _env_int("RETRIEVAL_CANDIDATES", 60))
     rerank_candidates: int = field(default_factory=lambda: _env_int("RERANK_CANDIDATES", 30))
     rrf_k: int = field(default_factory=lambda: _env_int("RRF_K", 60))
     max_chunks_per_document: int = field(
@@ -152,6 +152,10 @@ class Settings:
         default_factory=lambda: _env_int("RATE_LIMIT_WINDOW_SECONDS", 300)
     )
     daily_request_cap: int = field(default_factory=lambda: _env_int("DAILY_REQUEST_CAP", 5000))
+    trust_proxy_headers: bool = field(
+        default_factory=lambda: _env_bool("TRUST_PROXY_HEADERS", True)
+    )
+    web_dist_dir: Path = field(default_factory=lambda: Path(_env("WEB_DIST_DIR", "web/dist")))
 
     @property
     def raw_dir(self) -> Path:
