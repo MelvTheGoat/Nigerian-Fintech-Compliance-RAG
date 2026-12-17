@@ -1,16 +1,16 @@
-"""Document loading, structure-aware parsing and chunking."""
+"""Turning regulator publications into citable passages."""
 
-from src.ingest.chunking import CHUNKING_STRATEGIES, chunk_document, get_chunking_strategy
-from src.ingest.extract import load_corpus, load_document
-from src.ingest.schema import Chunk, ParsedDocument, Section
+from src.ingest.chunking import chunk_sections
+from src.ingest.extract import ExtractedText, extract_html, extract_pdf, split_into_sections
+from src.ingest.schema import Chunk, DocumentMeta, Section
 
 __all__ = [
-    "CHUNKING_STRATEGIES",
     "Chunk",
-    "ParsedDocument",
+    "DocumentMeta",
+    "ExtractedText",
     "Section",
-    "chunk_document",
-    "get_chunking_strategy",
-    "load_corpus",
-    "load_document",
+    "chunk_sections",
+    "extract_html",
+    "extract_pdf",
+    "split_into_sections",
 ]
