@@ -1,0 +1,81 @@
+name: Regulator sync
+
+# A second, independent updater. Every six hours GitHub runs the same sync the
+# API's built-in scheduler runs, against the production database, so the
+# corpus stays current even when the API server is stopped or asleep.
+#
+# Set the repository secret DATABASE_URL (a PostgreSQL URL reachable from the
+# internet) to enable it. Without the secret the job does nothing. Two
+# updaters never collide: a run that finds another one in progress exits.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Limit to one regulator (cbn or ndpc); empty for both"
+        required: false
+        default: ""
+
+concurrency:
+  group: regulator-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      KEEP_RAW_FILES: "0"
+      MODEL_CACHE_DIR: .cache/models
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not set; nothing to do."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.enabled == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install OCR and dependencies
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          pip install -r requirements.txt
+
+      - name: Cache models
+        if: steps.config.outputs.enabled == 'true'
+        uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: models-${{ hashFiles('requirements.txt') }}
+
+      - name: Sync
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          SOURCE: ${{ github.event.inputs.source }}
+        run: |
+          case "$SOURCE" in
+            "") python -m src.cli sync --trigger github-actions ;;
+            cbn|ndpc) python -m src.cli sync --trigger github-actions --source "$SOURCE" ;;
+            *) echo "source must be cbn, ndpc or empty"; exit 1 ;;
+          esac
+
+      - name: Summary
+        if: always() && steps.config.outputs.enabled == 'true'
+        run: python -m src.cli stats >> "$GITHUB_STEP_SUMMARY"

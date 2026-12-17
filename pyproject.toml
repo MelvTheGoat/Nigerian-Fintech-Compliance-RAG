@@ -1,42 +1,46 @@
 [project]
-name = "ng-compliance-rag"
-version = "0.1.0"
-description = "Retrieval-augmented assistant for Nigerian fintech regulation"
-requires-python = ">=3.10"
+name = "ng-fintech-compliance"
+version = "0.2.0"
+description = "Answers from official CBN and NDPC publications, with citations, kept current automatically"
+requires-python = ">=3.11"
 
 [tool.setuptools]
 packages = ["src"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
-exclude = [".venv", "index", "data"]
+target-version = "py311"
+exclude = [".venv", "data", ".cache", "web/node_modules", "web/dist"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "N"]
 ignore = ["B008", "SIM905"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 warn_unused_ignores = true
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 no_implicit_optional = true
 warn_redundant_casts = true
 strict_equality = true
-exclude = "^(\\.venv|index|data)/"
+exclude = "^(\\.venv|data|web)/"
 
 [[tool.mypy.overrides]]
 module = [
+    "bm25s.*",
+    "fastembed.*",
     "onnxruntime.*",
-    "tokenizers.*",
-    "streamlit.*",
+    "pypdfium2.*",
+    "pytesseract.*",
+    "py_rust_stemmers.*",
     "fpdf.*",
-    "pypdf.*",
-    "optimum.*",
-    "transformers.*",
 ]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

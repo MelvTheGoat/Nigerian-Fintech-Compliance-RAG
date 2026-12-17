@@ -1,0 +1,57 @@
+# Production-style stack: PostgreSQL, the API, and a dedicated update worker.
+#
+#   cp .env.example .env      # add LLM_API_KEY and ADMIN_TOKEN
+#   docker compose up -d --build
+#
+# The worker keeps the corpus in step with the CBN and NDPC websites; the API
+# reloads its search index by itself whenever the worker changes the corpus.
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: compliance
+      POSTGRES_USER: compliance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U compliance -d compliance"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://compliance:${POSTGRES_PASSWORD:-change-me}@db:5432/compliance
+      SYNC_ENABLED: "0"  # the worker below does the updating
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - files:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "src.cli", "worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://compliance:${POSTGRES_PASSWORD:-change-me}@db:5432/compliance
+    volumes:
+      - files:/app/data
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  files:

@@ -1,7 +1,8 @@
-# Development / CI only. Never installed on the Space.
+# Development and CI.
 -r requirements.txt
-pytest==8.3.3
-ruff==0.6.9
-mypy==1.11.2
-fpdf2==2.8.1
-types-PyYAML==6.0.12.20240917
+pytest==9.2.0
+ruff==0.17.7
+mypy==2.5.0
+fpdf2==2.9.0
+PyYAML==6.0.5
+types-PyYAML==6.0.12.20261217
