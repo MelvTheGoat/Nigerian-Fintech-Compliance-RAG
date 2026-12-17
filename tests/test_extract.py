@@ -104,3 +104,18 @@ def test_html_headings_survive() -> None:
     assert "## Penalties" in extracted.pages[0]
     sections = split_into_sections(extracted.pages, min_body_chars=10)
     assert sections[0].heading == "Penalties"
+
+
+def test_contents_lines_are_dropped() -> None:
+    from src.ingest.extract import clean_page_text
+
+    text = (
+        "Table of Contents\n"
+        "Preamble......................................................4\n"
+        "1.14 Updating Customer's BVN Records ....... 12\n"
+        "Appendix I . . . . . . . . . . . . 24\n"
+        "The Bank shall maintain records for 5 years."
+    )
+    assert clean_page_text(text) == (
+        "Table of Contents\nThe Bank shall maintain records for 5 years."
+    )

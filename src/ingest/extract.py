@@ -67,6 +67,9 @@ _NOISE_PATTERNS = [
     re.compile(r"^\s*(Page|Pg\.?)\s*\d+\s*(of\s+\d+)?\s*$", re.I),
     re.compile(r"^\s*[-–—_=•·.]{3,}\s*$"),
     re.compile(r"^\s*-\s*\d{1,4}\s*-\s*$"),
+    # Table-of-contents entries: "2.1 Scope ............... 14". The headings
+    # they list appear again in the body, where they matter.
+    re.compile(r"^.{0,200}?(?:[.…·_]\s*){5,}\s*[\divxlcdm]{1,4}\s*$", re.I),
 ]
 
 _NUMBER_IN_HEADING = re.compile(r"(\d{1,3}(?:\.\d{1,3})*)")
