@@ -67,6 +67,17 @@ DISCLAIMER = (
     "Confirm against the linked publication before acting."
 )
 
+#: Starter questions for an empty conversation. Each one is answered by the
+#: corpus and covered by the evaluation set (eval/golden_set.yaml).
+EXAMPLE_QUESTIONS = [
+    "How quickly must a data controller notify the NDPC of a personal data breach?",
+    "How soon must a bank report a cyber incident to the CBN?",
+    "What is the maximum single deposit for a Tier 1 savings account?",
+    "How long must financial institutions keep customer and transaction records?",
+    "What are the transaction limits for contactless payments in Nigeria?",
+    "Which organisations must register with the NDPC as data controllers of major importance?",
+]
+
 
 # --------------------------------------------------------------------------- services
 class Services:
@@ -728,6 +739,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 "model": services.provider.model,
             },
             "disclaimer": DISCLAIMER,
+            "example_questions": EXAMPLE_QUESTIONS,
         }
 
     # ------------------------------------------------------------ feedback

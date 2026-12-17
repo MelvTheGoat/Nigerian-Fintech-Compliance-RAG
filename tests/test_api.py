@@ -68,6 +68,7 @@ def test_meta_counts_the_corpus(client: TestClient) -> None:
     meta = client.get("/api/meta").json()
     assert meta["documents"]["by_issuer"] == {"CBN": 2, "NDPC": 2}
     assert meta["index"]["ready"] is True
+    assert len(meta["example_questions"]) >= 3
     assert meta["generation"]["provider"] == "stub"
     assert meta["newest_publication"] == "2026-11-02"
 
