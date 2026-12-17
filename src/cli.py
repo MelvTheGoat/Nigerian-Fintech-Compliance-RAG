@@ -1,0 +1,179 @@
+"""Command-line entry point.
+
+    python -m src.cli sync                 # one update run (what the scheduler does)
+    python -m src.cli sync --source ndpc   # one regulator only
+    python -m src.cli stats                # what is in the corpus
+    python -m src.cli catalog              # write data/catalog.jsonl (provenance)
+    python -m src.cli serve                # start the API (with the scheduler)
+
+Every command reads the same settings as the API (``.env`` / environment).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+
+from sqlalchemy import func, select
+
+from src.config import REPO_ROOT, get_settings
+from src.db.models import Chunk, CorpusEvent, Document, SyncRun
+from src.db.session import get_database
+
+
+def _configure_logging(verbose: bool) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG if verbose else logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    """Run the update pipeline once."""
+    from src.sync.pipeline import SyncAlreadyRunningError, SyncPipeline
+
+    settings = get_settings()
+    pipeline = SyncPipeline(get_database(), settings)
+    try:
+        summary = pipeline.run(
+            trigger=args.trigger,
+            source_names=args.source or None,
+            limit=args.limit,
+            embed=not args.no_embed,
+            force=args.force,
+        )
+    except SyncAlreadyRunningError as exc:
+        print(f"skipped: {exc}")
+        return 0
+    print(json.dumps(summary, indent=2, default=str))
+    return 0 if summary["status"] == "succeeded" else 1
+
+
+def cmd_stats(_args: argparse.Namespace) -> int:
+    """Print what the corpus holds."""
+    db = get_database()
+    with db.session() as session:
+        by_issuer = session.execute(
+            select(Document.issuer, Document.fetch_status, func.count())
+            .group_by(Document.issuer, Document.fetch_status)
+            .order_by(Document.issuer)
+        ).all()
+        n_chunks = session.execute(select(func.count(Chunk.id))).scalar_one()
+        n_embedded = session.execute(
+            select(func.count(Chunk.id)).where(Chunk.embedding.is_not(None))
+        ).scalar_one()
+        by_method = session.execute(
+            select(Document.extraction, func.count()).group_by(Document.extraction)
+        ).all()
+        last_runs = session.execute(select(SyncRun).order_by(SyncRun.id.desc()).limit(5)).scalars()
+        runs = [r.to_summary() for r in last_runs]
+        recent = session.execute(
+            select(CorpusEvent).order_by(CorpusEvent.id.desc()).limit(10)
+        ).scalars()
+        events = [(e.at.isoformat(), e.kind, e.title[:80]) for e in recent]
+    print("documents by issuer and status:")
+    for issuer, status, count in by_issuer:
+        print(f"  {issuer:6s} {status:10s} {count}")
+    print("extraction methods:", dict(by_method))
+    print(f"chunks: {n_chunks} ({n_embedded} embedded)")
+    print(f"corpus_version: {db.corpus_version()}")
+    print("recent sync runs:")
+    for run in runs:
+        print(f"  #{run['id']} {run['status']} {run['started_at']} {run['stats']}")
+    print("recent changes:")
+    for at, kind, title in events:
+        print(f"  {at} {kind:16s} {title}")
+    return 0
+
+
+def cmd_catalog(args: argparse.Namespace) -> int:
+    """Write the document catalogue (provenance for every indexed file) as JSONL."""
+    db = get_database()
+    out = Path(args.output)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with db.session() as session, out.open("w", encoding="utf-8") as handle:
+        rows = session.execute(
+            select(Document).order_by(Document.issuer, Document.published_date, Document.id)
+        ).scalars()
+        for doc in rows:
+            record = {
+                "id": doc.id,
+                "issuer": doc.issuer,
+                "title": doc.title,
+                "reference": doc.reference,
+                "published_date": doc.published_date.isoformat() if doc.published_date else None,
+                "category": doc.category,
+                "doc_type": doc.doc_type,
+                "status": doc.status,
+                "url": doc.url,
+                "sha256": doc.content_sha256,
+                "bytes": doc.content_bytes,
+                "pages": doc.n_pages,
+                "passages": doc.n_chunks,
+                "extraction": doc.extraction,
+                "fetch_status": doc.fetch_status,
+                "listed": doc.listed,
+            }
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            count += 1
+    print(f"wrote {count} documents to {out}")
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    """Start the HTTP API."""
+    import uvicorn
+
+    uvicorn.run(
+        "src.api.main:app",
+        host=args.host,
+        port=args.port,
+        reload=args.reload,
+        log_level="info",
+    )
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Argument parser for every command."""
+    parser = argparse.ArgumentParser(prog="python -m src.cli")
+    parser.add_argument("-v", "--verbose", action="store_true")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sync = sub.add_parser("sync", help="discover, download and index new regulation")
+    sync.add_argument("--source", action="append", help="limit to a source (repeatable)")
+    sync.add_argument("--limit", type=int, default=None, help="process at most N documents")
+    sync.add_argument("--no-embed", action="store_true", help="skip embedding in this run")
+    sync.add_argument("--force", action="store_true", help="take the lock even if held")
+    sync.add_argument("--trigger", default="cli")
+    sync.set_defaults(func=cmd_sync)
+
+    stats = sub.add_parser("stats", help="summarise the corpus")
+    stats.set_defaults(func=cmd_stats)
+
+    catalog = sub.add_parser("catalog", help="export the document catalogue as JSONL")
+    catalog.add_argument("--output", default=str(REPO_ROOT / "data" / "catalog.jsonl"))
+    catalog.set_defaults(func=cmd_catalog)
+
+    serve = sub.add_parser("serve", help="run the API server")
+    serve.add_argument("--host", default="0.0.0.0")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--reload", action="store_true")
+    serve.set_defaults(func=cmd_serve)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entry point."""
+    args = build_parser().parse_args(argv)
+    _configure_logging(args.verbose)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -11,12 +11,11 @@ venv/
 # Secrets
 .env
 
-# Model weights are downloaded at runtime, never committed (90MB+)
+# Model weights are downloaded at runtime, never committed
 .cache/
 models/
 
-# Runtime state (ephemeral on HF Spaces)
-data/feedback.jsonl
-data/usage.json
-
-# The index IS committed on purpose (see README): index/ is NOT ignored.
+# Runtime data: the database, downloaded regulator files and logs are rebuilt
+# by the sync pipeline. Only the catalogue (provenance list) is committed.
+data/*
+!data/catalog.jsonl
