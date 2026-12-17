@@ -1,9 +1,7 @@
 """Central configuration, resolved from environment variables.
 
-Every tunable lives here so that the Space can be reconfigured from the
-Hugging Face "Secrets and variables" panel without touching code. Defaults are
-chosen to be safe on a 2GB / CPU-only box: reranking off, modest candidate
-pools, conservative rate limits.
+Every tunable lives here so a deployment can be reconfigured without touching
+code. ``.env.example`` documents each setting.
 """
 
 from __future__ import annotations
@@ -16,8 +14,8 @@ from dotenv import load_dotenv
 
 load_dotenv(override=False)
 
-# Repository root, resolved relative to this file so that scripts and the
-# Streamlit app agree on where `index/` and `data/` live regardless of cwd.
+# Repository root, resolved relative to this file so scripts, the API and the
+# sync worker agree on where ``data/`` lives regardless of the working directory.
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -37,12 +35,28 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_float(name: str, default: float) -> float:
+    """Return a float environment variable, falling back to ``default``."""
+    raw = _env(name)
+    if not raw:
+        return default
+    try:
+        return float(raw)
+    except ValueError:
+        return default
+
+
 def _env_bool(name: str, default: bool = False) -> bool:
-    """Return a boolean environment variable ("1", "true", "yes" are true)."""
+    """Return a boolean environment variable ("1", "true", "yes", "on" are true)."""
     raw = _env(name).lower()
     if not raw:
         return default
     return raw in {"1", "true", "yes", "on"}
+
+
+def _env_list(name: str, default: str) -> list[str]:
+    """Return a comma-separated environment variable as a list."""
+    return [item.strip() for item in _env(name, default).split(",") if item.strip()]
 
 
 def _resolve(path_str: str) -> Path:
@@ -51,66 +65,96 @@ def _resolve(path_str: str) -> Path:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
-# Provider defaults. Kept out of the dataclass so they can be documented and
-# reused by scripts that print help text.
+#: Default model per generation provider, used when ``LLM_MODEL`` is blank.
 PROVIDER_DEFAULT_MODELS: dict[str, str] = {
     "groq": "llama-3.3-70b-versatile",
-    "gemini": "gemini-2.0-flash",
-    "openai": "gpt-4o-mini",
+    "gemini": "gemini-2.5-flash",
+    "openai": "gpt-4.1-mini",
     "stub": "stub-extractive",
 }
-
-# The bi-encoder. all-MiniLM-L6-v2: 6 layers, 384 hidden, 22.7M parameters.
-# fp32 ONNX weights are 90MB on disk; see README for measured RSS.
-EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
-EMBEDDING_DIM = 384
-EMBEDDING_MAX_TOKENS = 256
 
 
 @dataclass(frozen=True)
 class Settings:
     """Immutable runtime settings snapshot."""
 
-    # Generation
+    # --- Storage ------------------------------------------------------------
+    database_url: str = field(
+        default_factory=lambda: (
+            _env("DATABASE_URL")
+            or f"sqlite:///{_resolve(_env('DATA_DIR', 'data')) / 'regulations.db'}"
+        )
+    )
+    data_dir: Path = field(default_factory=lambda: _resolve(_env("DATA_DIR", "data")))
+    model_cache_dir: Path = field(
+        default_factory=lambda: _resolve(_env("MODEL_CACHE_DIR", ".cache/models"))
+    )
+
+    # --- Embeddings and reranking -----------------------------------------
+    embedding_backend: str = field(
+        default_factory=lambda: _env("EMBEDDING_BACKEND", "fastembed").lower()
+    )
+    embedding_model: str = field(
+        default_factory=lambda: _env("EMBEDDING_MODEL", "BAAI/bge-base-en-v1.5")
+    )
+    embedding_batch_size: int = field(default_factory=lambda: _env_int("EMBEDDING_BATCH_SIZE", 32))
+    embedding_threads: int = field(default_factory=lambda: _env_int("EMBEDDING_THREADS", 0))
+    enable_reranker: bool = field(default_factory=lambda: _env_bool("ENABLE_RERANKER", True))
+    reranker_model: str = field(
+        default_factory=lambda: _env("RERANKER_MODEL", "BAAI/bge-reranker-base")
+    )
+
+    # --- Retrieval ------------------------------------------------------------
+    top_k: int = field(default_factory=lambda: _env_int("RETRIEVAL_TOP_K", 8))
+    candidates: int = field(default_factory=lambda: _env_int("RETRIEVAL_CANDIDATES", 60))
+    rerank_candidates: int = field(default_factory=lambda: _env_int("RERANK_CANDIDATES", 30))
+    rrf_k: int = field(default_factory=lambda: _env_int("RRF_K", 60))
+    max_chunks_per_document: int = field(
+        default_factory=lambda: _env_int("MAX_CHUNKS_PER_DOCUMENT", 3)
+    )
+
+    # --- Generation -------------------------------------------------------------
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "stub").lower())
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL"))
     llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL"))
-    llm_temperature: float = 0.0
-    llm_max_tokens: int = field(default_factory=lambda: _env_int("LLM_MAX_TOKENS", 700))
-    llm_timeout_seconds: int = field(default_factory=lambda: _env_int("LLM_TIMEOUT_SECONDS", 60))
+    llm_temperature: float = field(default_factory=lambda: _env_float("LLM_TEMPERATURE", 0.0))
+    llm_max_tokens: int = field(default_factory=lambda: _env_int("LLM_MAX_TOKENS", 1500))
+    llm_timeout_seconds: int = field(default_factory=lambda: _env_int("LLM_TIMEOUT_SECONDS", 90))
+    max_history_turns: int = field(default_factory=lambda: _env_int("MAX_HISTORY_TURNS", 6))
 
-    # Retrieval
-    top_k: int = field(default_factory=lambda: _env_int("RETRIEVAL_TOP_K", 6))
-    candidates: int = field(default_factory=lambda: _env_int("RETRIEVAL_CANDIDATES", 30))
-    rrf_k: int = field(default_factory=lambda: _env_int("RRF_K", 60))
-    enable_reranker: bool = field(default_factory=lambda: _env_bool("ENABLE_RERANKER", False))
-    reranker_model: str = field(
-        default_factory=lambda: _env("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
+    # --- Automatic updates ----------------------------------------------------
+    sync_enabled: bool = field(default_factory=lambda: _env_bool("SYNC_ENABLED", True))
+    sync_interval_hours: float = field(
+        default_factory=lambda: _env_float("SYNC_INTERVAL_HOURS", 6.0)
     )
+    sync_on_startup: bool = field(default_factory=lambda: _env_bool("SYNC_ON_STARTUP", True))
+    sync_sources: list[str] = field(default_factory=lambda: _env_list("SYNC_SOURCES", "cbn,ndpc"))
+    sync_recheck_days: int = field(default_factory=lambda: _env_int("SYNC_RECHECK_DAYS", 30))
+    sync_workers: int = field(default_factory=lambda: _env_int("SYNC_WORKERS", 4))
+    sync_lock_minutes: int = field(default_factory=lambda: _env_int("SYNC_LOCK_MINUTES", 240))
+    index_refresh_seconds: int = field(
+        default_factory=lambda: _env_int("INDEX_REFRESH_SECONDS", 60)
+    )
+    keep_raw_files: bool = field(default_factory=lambda: _env_bool("KEEP_RAW_FILES", True))
+    http_timeout_seconds: int = field(default_factory=lambda: _env_int("HTTP_TIMEOUT_SECONDS", 120))
+    ocr_enabled: bool = field(default_factory=lambda: _env_bool("OCR_ENABLED", True))
+    ocr_max_pages: int = field(default_factory=lambda: _env_int("OCR_MAX_PAGES", 150))
 
-    # Abuse protection
-    max_question_chars: int = field(default_factory=lambda: _env_int("MAX_QUESTION_CHARS", 600))
-    session_requests_per_window: int = field(
-        default_factory=lambda: _env_int("SESSION_REQUESTS_PER_WINDOW", 8)
+    # --- API --------------------------------------------------------------------
+    cors_origins: list[str] = field(default_factory=lambda: _env_list("CORS_ORIGINS", "*"))
+    admin_token: str = field(default_factory=lambda: _env("ADMIN_TOKEN"))
+    max_question_chars: int = field(default_factory=lambda: _env_int("MAX_QUESTION_CHARS", 2000))
+    rate_limit_requests: int = field(default_factory=lambda: _env_int("RATE_LIMIT_REQUESTS", 30))
+    rate_limit_window_seconds: int = field(
+        default_factory=lambda: _env_int("RATE_LIMIT_WINDOW_SECONDS", 300)
     )
-    session_window_seconds: int = field(
-        default_factory=lambda: _env_int("SESSION_WINDOW_SECONDS", 300)
-    )
-    daily_request_cap: int = field(default_factory=lambda: _env_int("DAILY_REQUEST_CAP", 300))
+    daily_request_cap: int = field(default_factory=lambda: _env_int("DAILY_REQUEST_CAP", 5000))
 
-    # Paths
-    index_dir: Path = field(default_factory=lambda: _resolve(_env("INDEX_DIR", "index")))
-    corpus_dir: Path = field(default_factory=lambda: _resolve(_env("CORPUS_DIR", "data/corpus")))
-    model_cache_dir: Path = field(
-        default_factory=lambda: _resolve(_env("MODEL_CACHE_DIR", ".cache/models"))
-    )
-    feedback_log_path: Path = field(
-        default_factory=lambda: _resolve(_env("FEEDBACK_LOG_PATH", "data/feedback.jsonl"))
-    )
-    usage_db_path: Path = field(
-        default_factory=lambda: _resolve(_env("USAGE_DB_PATH", "data/usage.json"))
-    )
+    @property
+    def raw_dir(self) -> Path:
+        """Directory holding downloaded source files, content-addressed."""
+        return self.data_dir / "raw"
 
     @property
     def resolved_model(self) -> str:
