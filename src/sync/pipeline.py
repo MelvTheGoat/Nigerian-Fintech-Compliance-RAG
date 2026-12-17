@@ -441,10 +441,12 @@ class SyncPipeline:
             permanent = row.fetch_error.startswith(("HTTP 404", "HTTP 410", "expected a PDF"))
             if row.fetch_attempts < MAX_FAST_RETRIES and not permanent:
                 return "retry"
-        fetched_at = row.fetched_at
-        if fetched_at is not None and fetched_at.tzinfo is None:
-            fetched_at = fetched_at.replace(tzinfo=recheck_before.tzinfo)
-        if item.media_type == "pdf" and (fetched_at is None or fetched_at < recheck_before):
+        # Dead links and settled failures are tried again only at the re-check
+        # interval, not on every run.
+        last_try = row.checked_at or row.fetched_at
+        if last_try is not None and last_try.tzinfo is None:
+            last_try = last_try.replace(tzinfo=recheck_before.tzinfo)
+        if item.media_type == "pdf" and (last_try is None or last_try < recheck_before):
             return "recheck"
         return ""
 
@@ -541,6 +543,7 @@ class SyncPipeline:
             if doc is None:
                 return None
             doc.fetch_attempts = (doc.fetch_attempts or 0) + 1
+            doc.checked_at = utcnow()
             if result.status == "not_modified":
                 doc.fetched_at = utcnow()
                 doc.fetch_attempts = 0

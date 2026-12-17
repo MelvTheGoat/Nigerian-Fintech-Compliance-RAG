@@ -105,6 +105,12 @@ def test_missing_file_is_recorded_as_failure(
         ).scalar_one()
         assert doc.fetch_status == "error"
         assert doc.fetch_error.startswith("HTTP 404")
+        assert doc.checked_at is not None
+
+    # A dead link is not requested again until its re-check is due.
+    regulator.requests.clear()
+    make_pipeline(db, settings, regulator, embedder).run(trigger="test")
+    assert f"{BASE}/tiers-2014.pdf" not in regulator.requests
 
 
 def test_extractor_upgrade_reprocesses_and_reuses_vectors(
