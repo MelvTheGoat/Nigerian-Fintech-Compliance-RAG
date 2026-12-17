@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import multiprocessing
 import os
+import threading
 from collections.abc import Callable
 from concurrent.futures import (
     FIRST_COMPLETED,
@@ -185,6 +186,14 @@ class SyncPipeline:
         run_id = self._acquire_lock(trigger, [s.name for s in sources], force=force)
         stats = RunStats()
         client = self.client or make_client(self.settings.http_timeout_seconds)
+        stop_heartbeat = threading.Event()
+        heartbeat = threading.Thread(
+            target=self._heartbeat_loop,
+            args=(run_id, stats, stop_heartbeat),
+            name=f"sync-heartbeat-{run_id}",
+            daemon=True,
+        )
+        heartbeat.start()
         try:
             work = self._discover_and_reconcile(client, sources, stats, run_id)
             if limit is not None:
@@ -204,12 +213,14 @@ class SyncPipeline:
             self._finish(run_id, stats, "failed", error=f"{type(exc).__name__}: {exc}")
             raise
         finally:
+            stop_heartbeat.set()
+            heartbeat.join(timeout=5)
             if self.client is None:
                 client.close()
 
     # ----------------------------------------------------------------- lock
     def _acquire_lock(self, trigger: str, source_names: list[str], force: bool) -> int:
-        cutoff = utcnow() - timedelta(minutes=self.settings.sync_lock_minutes)
+        cutoff = utcnow() - timedelta(minutes=self.settings.sync_stale_minutes)
         with self.db.session() as session:
             running = session.execute(
                 select(SyncRun).where(SyncRun.status == "running").with_for_update()
@@ -227,6 +238,16 @@ class SyncPipeline:
             session.add(run)
             session.flush()
             return int(run.id)
+
+    def _heartbeat_loop(self, run_id: int, stats: RunStats, stop: threading.Event) -> None:
+        # Beats far more often than the stale threshold, so only a dead
+        # process (not a slow OCR job or a long embedding pass) loses the lock.
+        interval = max(5.0, self.settings.sync_stale_minutes * 60 / 5)
+        while not stop.wait(interval):
+            try:
+                self._heartbeat(run_id, stats)
+            except Exception as exc:  # never let a heartbeat kill the run
+                logger.warning("heartbeat for sync run %d failed: %s", run_id, exc)
 
     def _heartbeat(self, run_id: int, stats: RunStats) -> None:
         with self.db.session() as session:
@@ -462,7 +483,6 @@ class SyncPipeline:
                         completed += 1
                         if completed % 25 == 0:
                             logger.info("processed %d/%d documents", completed, len(work))
-                            self._heartbeat(run_id, stats)
 
     def _after_fetch(
         self, item: WorkItem, result: FetchResult, stats: RunStats, run_id: int
@@ -634,9 +654,8 @@ class SyncPipeline:
                     chunk.embedding = vector.tobytes()
                     chunk.embedder_id = embedder.embedder_id
                 stats.chunks_embedded += len(rows)
-            if stats.chunks_embedded % (EMBED_BATCH * 8) == 0:
-                logger.info("embedded %d chunks", stats.chunks_embedded)
-                self._heartbeat(run_id, stats)
+            if stats.chunks_embedded % (EMBED_BATCH * 8) < len(rows):
+                logger.info("embedded %d/%d chunks", stats.chunks_embedded, total + stale)
 
         with self.db.session() as session:
             session.execute(

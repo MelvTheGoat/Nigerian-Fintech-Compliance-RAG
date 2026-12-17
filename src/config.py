@@ -132,7 +132,9 @@ class Settings:
     sync_sources: list[str] = field(default_factory=lambda: _env_list("SYNC_SOURCES", "cbn,ndpc"))
     sync_recheck_days: int = field(default_factory=lambda: _env_int("SYNC_RECHECK_DAYS", 30))
     sync_workers: int = field(default_factory=lambda: _env_int("SYNC_WORKERS", 4))
-    sync_lock_minutes: int = field(default_factory=lambda: _env_int("SYNC_LOCK_MINUTES", 240))
+    # A run that has not written a heartbeat for this long is presumed dead
+    # (crashed process, restarted machine) and its lock is released.
+    sync_stale_minutes: int = field(default_factory=lambda: _env_int("SYNC_STALE_MINUTES", 10))
     index_refresh_seconds: int = field(
         default_factory=lambda: _env_int("INDEX_REFRESH_SECONDS", 60)
     )
