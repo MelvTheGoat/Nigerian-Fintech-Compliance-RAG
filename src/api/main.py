@@ -47,7 +47,7 @@ from src.api.schemas import AskRequest, FeedbackRequest, SearchRequest, SyncRequ
 from src.config import Settings, get_settings
 from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.db.models import Chunk as ChunkRow
-from src.db.models import CorpusEvent, Document, Feedback, SyncRun
+from src.db.models import CorpusEvent, Document, Feedback, SyncRun, status_condition
 from src.db.session import Database, get_database
 from src.generation.answer import AnswerEngine, GeneratedAnswer, PreparedQuestion
 from src.generation.providers import LLMProvider, ProviderError, UnavailableProvider, build_provider
@@ -235,6 +235,17 @@ def require_index(services: Services) -> None:
         if services.startup_error:
             detail = "The document index failed to load. The operator has been notified."
         raise HTTPException(status_code=503, detail=detail)
+
+
+def edition_payload(doc: Document) -> dict[str, Any]:
+    """A short reference to another edition of a document."""
+    return {
+        "id": doc.id,
+        "title": doc.title,
+        "reference": doc.reference,
+        "published_date": doc.published_date.isoformat() if doc.published_date else None,
+        "status": doc.effective_status,
+    }
 
 
 def source_payload(marker: str, passage: RetrievedPassage) -> dict[str, Any]:
@@ -469,7 +480,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         if category:
             stmt = stmt.where(Document.category.in_(category))
         if status:
-            stmt = stmt.where(Document.status == status)
+            stmt = stmt.where(status_condition(status))
         if date_from:
             stmt = stmt.where(Document.published_date >= date_from)
         if date_to:
@@ -512,9 +523,17 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 .order_by(CorpusEvent.id.desc())
                 .limit(20)
             ).scalars()
+            newer = session.get(Document, doc.superseded_by) if doc.superseded_by else None
+            older = session.execute(
+                select(Document)
+                .where(Document.superseded_by == doc_id, Document.n_chunks > 0)
+                .order_by(Document.published_date.desc().nulls_last())
+            ).scalars()
             return {
                 **doc.to_summary(),
                 "listed": bool(doc.listed),
+                "replaced_by": edition_payload(newer) if newer else None,
+                "replaces": [edition_payload(d) for d in older],
                 "outline": [
                     {"section": r.section, "first_passage": r.first, "page": r.page}
                     for r in outline_rows

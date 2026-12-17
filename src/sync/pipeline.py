@@ -13,8 +13,11 @@ One run does, in order:
 4. **Fetch and process.** Downloads run on threads; extraction and OCR run in
    worker processes. A file whose SHA-256 matches what is already indexed is not
    re-processed.
-5. **Embed** every chunk that has no vector, or a vector from another model.
-6. **Publish.** ``corpus_version`` is bumped if anything changed; API processes
+5. **Link editions.** Documents that a newer publication says it replaces,
+   or that a newer edition of the same instrument replaces, are marked
+   superseded (see :mod:`src.sync.editions`).
+6. **Embed** every chunk that has no vector, or a vector from another model.
+7. **Publish.** ``corpus_version`` is bumped if anything changed; API processes
    watching it reload their in-memory index without a restart.
 
 Every change is written to ``corpus_events``, which the API serves as a
@@ -51,6 +54,7 @@ from src.db.session import Database
 from src.ingest.schema import Chunk
 from src.retrieval.embedder import Embedder
 from src.sources import DiscoveredDocument, Source, get_sources
+from src.sync.editions import STATEMENT_TYPES, DocRecord, find_statements, resolve_links
 from src.sync.fetch import FetchResult, fetch_document, make_client, sha256_hex, store_raw
 from src.sync.process import EXTRACTOR_VERSION, process_file
 
@@ -98,13 +102,21 @@ class RunStats:
     relisted: int = 0
     reprocessed: int = 0
     pruned: int = 0
+    relinked: int = 0
     chunks_embedded: int = 0
     vectors_reused: int = 0
 
     @property
     def changed(self) -> bool:
-        """True when indexed content changed."""
-        return bool(self.added or self.updated or self.delisted or self.relisted or self.pruned)
+        """True when indexed content or a document's status changed."""
+        return bool(
+            self.added
+            or self.updated
+            or self.delisted
+            or self.relisted
+            or self.pruned
+            or self.relinked
+        )
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-ready counters."""
@@ -121,6 +133,7 @@ class RunStats:
             "relisted": self.relisted,
             "reprocessed": self.reprocessed,
             "pruned": self.pruned,
+            "relinked": self.relinked,
             "chunks_embedded": self.chunks_embedded,
             "vectors_reused": self.vectors_reused,
         }
@@ -221,10 +234,11 @@ class SyncPipeline:
             self._heartbeat(run_id, stats)
             if work:
                 self._fetch_and_process(client, work, stats, run_id)
-                if stats.changed or stats.reprocessed:
-                    # Publish the new text now (searchable by keyword) rather
-                    # than after embedding, which can take a while.
-                    self._publish()
+            self._link_editions(stats, run_id)
+            if stats.changed or stats.reprocessed:
+                # Publish the new text now (searchable by keyword) rather
+                # than after embedding, which can take a while.
+                self._publish()
             if embed:
                 self._embed_pending(stats, run_id)
                 if stats.chunks_embedded:
@@ -239,6 +253,61 @@ class SyncPipeline:
             heartbeat.join(timeout=5)
             if self.client is None:
                 client.close()
+
+    def _link_editions(self, stats: RunStats, run_id: int) -> None:
+        """Mark documents that a newer publication replaces (see editions.py)."""
+        mentions = or_(
+            *(
+                func.lower(ChunkRow.text).like(f"%{word}%")
+                for word in ("supersede", "supercede", "replace")
+            )
+        )
+        with self.db.session() as session:
+            docs = session.execute(select(Document).where(Document.n_chunks > 0)).scalars().all()
+            records = [
+                DocRecord(
+                    id=d.id,
+                    issuer=d.issuer,
+                    title=d.title,
+                    reference=d.reference,
+                    doc_type=d.doc_type,
+                    published=d.published_date,
+                    status=d.status,
+                )
+                for d in docs
+            ]
+            statements: dict[str, list[str]] = {}
+            rows = session.execute(
+                select(ChunkRow.document_id, ChunkRow.text)
+                .join(Document, Document.id == ChunkRow.document_id)
+                .where(Document.doc_type.in_(sorted(STATEMENT_TYPES)), mentions)
+                .order_by(ChunkRow.document_id, ChunkRow.ordinal)
+            ).tuples()
+            for doc_id, text in rows:
+                found = find_statements(text)
+                if found:
+                    statements.setdefault(doc_id, []).extend(found)
+            links = resolve_links(records, statements)
+
+            by_id = {d.id: d for d in docs}
+            for doc in docs:
+                link = links.get(doc.id)
+                newer = by_id[link.new_id] if link else None
+                replaced_by = newer.id if newer else ""
+                note = ""
+                if newer is not None:
+                    when = newer.published_date
+                    note = f"Replaced by {newer.title}" + (
+                        f" ({when.day} {when:%B %Y})." if when else "."
+                    )
+                if doc.superseded_by == replaced_by and doc.superseded_note == note:
+                    continue
+                if replaced_by and not doc.superseded_by and doc.status == "active":
+                    self._event(session, "superseded", doc, run_id, note)
+                doc.superseded_by, doc.superseded_note = replaced_by, note
+                stats.relinked += 1
+        if stats.relinked:
+            logger.info("edition links changed for %d documents", stats.relinked)
 
     def _publish(self) -> None:
         version = self.db.bump_corpus_version()

@@ -32,7 +32,7 @@ import numpy as np
 from sqlalchemy import select
 
 from src.db.models import Chunk as ChunkRow
-from src.db.models import Document
+from src.db.models import Document, effective_status
 from src.db.session import Database
 from src.ingest.schema import Chunk
 from src.retrieval.embedder import Embedder
@@ -67,16 +67,12 @@ class DocumentInfo:
     status_note: str
     listed: bool
     n_chunks: int
+    superseded_by: str = ""
 
     @property
     def effective_status(self) -> str:
-        """Status used for ranking: ``exposure_draft`` and ``superseded`` win,
-        then ``delisted`` for documents the regulator no longer lists."""
-        if self.doc_type == "exposure_draft" and self.status == "active":
-            return "exposure_draft"
-        if self.status != "active":
-            return self.status
-        return "active" if self.listed else "delisted"
+        """Status used for ranking and shown with citations."""
+        return effective_status(self.status, self.doc_type, self.listed, self.superseded_by)
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready summary."""
@@ -92,6 +88,7 @@ class DocumentInfo:
             "published_date": self.published_date.isoformat() if self.published_date else None,
             "status": self.effective_status,
             "status_note": self.status_note,
+            "superseded_by": self.superseded_by or None,
         }
 
 
@@ -247,8 +244,9 @@ class CorpusIndex:
                     doc_type=d.doc_type,
                     published_date=d.published_date,
                     status=d.status,
-                    status_note=d.status_note,
+                    status_note=d.effective_note,
                     listed=bool(d.listed),
+                    superseded_by=d.superseded_by,
                     n_chunks=d.n_chunks,
                 )
                 for d in doc_rows

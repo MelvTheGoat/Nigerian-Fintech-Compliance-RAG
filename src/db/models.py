@@ -26,8 +26,11 @@ from sqlalchemy import (
     LargeBinary,
     String,
     Text,
+    and_,
+    or_,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.sql.elements import ColumnElement
 
 
 def utcnow() -> datetime:
@@ -39,6 +42,38 @@ class Base(DeclarativeBase):
     """Declarative base for every table."""
 
     type_annotation_map = {dict[str, Any]: JSON, list[str]: JSON}
+
+
+def effective_status(status: str, doc_type: str, listed: bool, superseded_by: str = "") -> str:
+    """The status a reader should see.
+
+    A status set by a source's curation wins; then a newer edition replacing
+    the document; then exposure drafts; then documents the regulator no
+    longer lists.
+    """
+    if status != "active":
+        return status
+    if superseded_by:
+        return "superseded"
+    if doc_type == "exposure_draft":
+        return "exposure_draft"
+    return "active" if listed else "delisted"
+
+
+def status_condition(status: str) -> ColumnElement[bool]:
+    """SQL condition matching documents whose :func:`effective_status` is ``status``."""
+    active = Document.status == "active"
+    replaced = Document.superseded_by != ""
+    draft = Document.doc_type == "exposure_draft"
+    if status == "superseded":
+        return or_(Document.status == "superseded", and_(active, replaced))
+    if status == "exposure_draft":
+        return or_(Document.status == "exposure_draft", and_(active, ~replaced, draft))
+    if status == "delisted":
+        return and_(active, ~replaced, ~draft, Document.listed.is_(False))
+    if status == "active":
+        return and_(active, ~replaced, ~draft, Document.listed.is_(True))
+    return Document.status == status
 
 
 class Document(Base):
@@ -63,6 +98,10 @@ class Document(Base):
     feeds: Mapped[list[str]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(20), default="active", index=True)
     status_note: Mapped[str] = mapped_column(Text, default="")
+    # Set by edition linking (src/sync/editions.py) when a newer document
+    # replaces this one; recomputed on every update.
+    superseded_by: Mapped[str] = mapped_column(String(80), default="")
+    superseded_note: Mapped[str] = mapped_column(Text, default="")
     media_type: Mapped[str] = mapped_column(String(20), default="pdf")
     version_hint: Mapped[str] = mapped_column(String(120), default="")
 
@@ -94,6 +133,16 @@ class Document(Base):
         back_populates="document", cascade="all, delete-orphan", passive_deletes=True
     )
 
+    @property
+    def effective_status(self) -> str:
+        """Status as shown to users and used in ranking."""
+        return effective_status(self.status, self.doc_type, bool(self.listed), self.superseded_by)
+
+    @property
+    def effective_note(self) -> str:
+        """The curated status note, or the edition-linking note."""
+        return self.status_note or (self.superseded_note if self.superseded_by else "")
+
     def to_summary(self) -> dict[str, Any]:
         """Public, JSON-ready description of the document."""
         return {
@@ -103,8 +152,9 @@ class Document(Base):
             "reference": self.reference,
             "category": self.category,
             "doc_type": self.doc_type,
-            "status": self.status,
-            "status_note": self.status_note,
+            "status": self.effective_status,
+            "status_note": self.effective_note,
+            "superseded_by": self.superseded_by or None,
             "published_date": self.published_date.isoformat() if self.published_date else None,
             "url": self.url,
             "n_pages": self.n_pages,

@@ -32,10 +32,20 @@ The corpus is the regulators' own publications, downloaded directly from
 
 Each document keeps the metadata a compliance officer needs: issuer,
 type, reference number (e.g. `BSD/DIR/GEN/LAB/…`), issue date, department,
-source URL, a SHA-256 of the file, and a **status**: `in_force`, `superseded`,
+source URL, a SHA-256 of the file, and a **status**: `active`, `superseded`,
 `exposure_draft` or `delisted`. Superseded editions and drafts are kept, since
 people do ask about them, but search ranks them below the current text and
 answers flag them.
+
+Regulators rarely take an old instrument down when they issue a new one, so
+the system works out which documents have been replaced. It reads statements
+such as *"This framework replaces the Risk-based Cybersecurity Framework …
+issued in October 2018"* or *"This Circular supersedes the earlier circular
+(Ref No. FPR/DIR/PUB/CIR/001/004)"* and finds the document they name by
+reference number, title or date. It also links successive editions of the same
+guideline or framework by title. A replaced document is marked `superseded`
+with a note naming its replacement, and the document view shows both
+directions.
 
 Scanned PDFs are run through OCR, and so are pages whose embedded text layer
 is garbled. Running headers, page numbers and table-of-contents leaders are
@@ -75,14 +85,15 @@ Each update run:
    files replaced in place.
 3. **Downloads and extracts** in parallel. A file whose SHA-256 has not changed
    is not processed again.
-4. **Embeds** new passages, reusing vectors for passages whose text is
+4. **Links editions**, marking documents that a newer publication replaces.
+5. **Embeds** new passages, reusing vectors for passages whose text is
    unchanged.
-5. **Publishes** a new corpus version. Every running API process notices
+6. **Publishes** a new corpus version. Every running API process notices
    within `INDEX_REFRESH_SECONDS` (default 60) and swaps in the new index with
    no restart and no downtime.
 
-Every change is recorded (`added`, `updated`, `delisted`, `relisted`,
-`fetch_failed`, `processing_failed`) and served by `GET /api/updates` as a
+Every change is recorded (`added`, `updated`, `superseded`, `delisted`,
+`relisted`, `fetch_failed`, `processing_failed`) and served by `GET /api/updates` as a
 "what's new" feed. A document that disappears from a regulator's listing is
 flagged `delisted`, not deleted, because regulators sometimes take down
 documents that are still in force. If a run dies mid-way (a crash or a
@@ -186,7 +197,7 @@ Interactive documentation is served at `/docs` once the API is running.
 | `POST /api/ask` | Answer a question with cited sources. Streams with `"stream": true` |
 | `POST /api/search` | Search passages without writing an answer |
 | `GET /api/documents` | Browse and filter the document library |
-| `GET /api/documents/{id}` | One document's metadata, events and related editions |
+| `GET /api/documents/{id}` | One document's metadata, outline, history, and what it replaces or was replaced by |
 | `GET /api/documents/{id}/passages` | A document's passages, in order |
 | `GET /api/updates` | What changed, newest first |
 | `GET /api/sync/status`, `GET /api/sync/runs` | State of the updater |
