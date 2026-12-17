@@ -53,7 +53,7 @@ from src.generation.answer import AnswerEngine, GeneratedAnswer, PreparedQuestio
 from src.generation.providers import LLMProvider, ProviderError, UnavailableProvider, build_provider
 from src.guardrails.input_guard import check_question
 from src.guardrails.pii import redact_pii
-from src.retrieval.embedder import build_embedder
+from src.retrieval.embedder import Embedder, build_embedder
 from src.retrieval.index import RetrievedPassage
 from src.retrieval.manager import IndexManager
 from src.retrieval.rerank import build_reranker
@@ -164,9 +164,15 @@ class Services:
         self.index.stop()
 
     # ------------------------------------------------------------------ sync
+    def _embedder_for_sync(self) -> Embedder:
+        embedder = self.index.embedder
+        if embedder is None:
+            raise RuntimeError("no embedder configured")
+        return embedder
+
     def run_sync(self, trigger: str, sources: list[str] | None = None) -> dict[str, Any]:
         """Run one sync in the calling thread and refresh the index after."""
-        pipeline = SyncPipeline(self.db, self.settings, embedder=lambda: self.index.embedder)
+        pipeline = SyncPipeline(self.db, self.settings, embedder=self._embedder_for_sync)
         try:
             return pipeline.run(trigger=trigger, source_names=sources or None)
         finally:
@@ -466,11 +472,12 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             stmt = stmt.where(Document.published_date >= date_from)
         if date_to:
             stmt = stmt.where(Document.published_date <= date_to)
-        order = {
+        orderings: dict[str, list[Any]] = {
             "newest": [Document.published_date.desc().nulls_last(), Document.title],
             "oldest": [Document.published_date.asc().nulls_last(), Document.title],
             "title": [Document.title.asc()],
-        }.get(sort)
+        }
+        order = orderings.get(sort)
         if order is None:
             raise HTTPException(status_code=400, detail="sort must be newest, oldest or title")
         with services.db.session() as session:

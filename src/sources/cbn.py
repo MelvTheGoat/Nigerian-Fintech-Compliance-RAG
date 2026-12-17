@@ -260,6 +260,10 @@ class CBNSource:
         logger.info("CBN: %d in-scope publications from %d listings", len(documents), len(by_url))
         return documents
 
+    def is_excluded(self, url: str, title: str) -> bool:
+        """True for market notices and housekeeping that are not rules."""
+        return bool(_NOISE.search(title)) and not _ALWAYS_KEEP.search(title)
+
     @staticmethod
     def _in_scope(doc: DiscoveredDocument) -> bool:
         if _NOISE.search(doc.title) and not _ALWAYS_KEEP.search(doc.title):

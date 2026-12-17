@@ -97,13 +97,14 @@ class RunStats:
     delisted: int = 0
     relisted: int = 0
     reprocessed: int = 0
+    pruned: int = 0
     chunks_embedded: int = 0
     vectors_reused: int = 0
 
     @property
     def changed(self) -> bool:
         """True when indexed content changed."""
-        return bool(self.added or self.updated or self.delisted or self.relisted)
+        return bool(self.added or self.updated or self.delisted or self.relisted or self.pruned)
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-ready counters."""
@@ -119,6 +120,7 @@ class RunStats:
             "delisted": self.delisted,
             "relisted": self.relisted,
             "reprocessed": self.reprocessed,
+            "pruned": self.pruned,
             "chunks_embedded": self.chunks_embedded,
             "vectors_reused": self.vectors_reused,
         }
@@ -329,7 +331,7 @@ class SyncPipeline:
                 stats.source_errors[source.name] = f"{type(exc).__name__}: {exc}"
                 continue
             stats.discovered[source.name] = len(discovered)
-            work.extend(self._reconcile(source.name, discovered, stats, run_id))
+            work.extend(self._reconcile(source, discovered, stats, run_id))
         # New documents first, newest publications first: if a run is cut short,
         # the most recent rules are the ones that made it in.
         work.sort(
@@ -342,11 +344,12 @@ class SyncPipeline:
 
     def _reconcile(
         self,
-        source_name: str,
+        source: Source,
         discovered: list[DiscoveredDocument],
         stats: RunStats,
         run_id: int,
     ) -> list[WorkItem]:
+        source_name = source.name
         now = utcnow()
         recheck_before = now - timedelta(days=self.settings.sync_recheck_days)
         work: list[WorkItem] = []
@@ -398,6 +401,15 @@ class SyncPipeline:
                             local_path=row.local_path,
                         )
                     )
+
+            # Documents that our scope rules now exclude are removed outright.
+            is_excluded = getattr(source, "is_excluded", None)
+            if callable(is_excluded):
+                for url, row in list(existing.items()):
+                    if url not in seen_urls and is_excluded(row.url, row.title):
+                        session.delete(row)
+                        del existing[url]
+                        stats.pruned += 1
 
             # Flag publications that disappeared from the listing, unless the
             # listing shrank so much that a partial outage is more likely.
@@ -592,7 +604,7 @@ class SyncPipeline:
                 doc.title = choose_title(item.discovered.title, str(processed.get("title_guess")))
 
             # Vectors of passages whose embedded text is unchanged are kept.
-            reusable: dict[tuple[str, str], tuple[bytes, str]] = {}
+            reusable: dict[tuple[str, str], tuple[bytes | None, str]] = {}
             if had_content and old_title == doc.title:
                 for section, text, vector, embedder_id in session.execute(
                     select(

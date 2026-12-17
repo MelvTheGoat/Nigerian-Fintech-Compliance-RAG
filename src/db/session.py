@@ -82,7 +82,7 @@ def add_missing_columns(engine: Engine) -> list[str]:
                 if column.name in present:
                     continue
                 col_type = column.type.compile(dialect=engine.dialect)
-                default = column.default.arg if column.default is not None else None
+                default = getattr(column.default, "arg", None)
                 clause = ""
                 if isinstance(default, bool):
                     clause = f" DEFAULT {'TRUE' if default else 'FALSE'}"

@@ -212,6 +212,10 @@ class NDPCSource:
             page += 1
         return items
 
+    def is_excluded(self, url: str, title: str) -> bool:
+        """True for translations, drafts, journals and third-party reports."""
+        return bool(_EXCLUDE.search(url.rsplit("/", 1)[-1].lower()))
+
     def _pdf(
         self, url: str, title: str, published: date | None, feed: str, hint: str
     ) -> DiscoveredDocument | None:

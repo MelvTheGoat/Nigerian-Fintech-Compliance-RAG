@@ -5,6 +5,7 @@
     python -m src.cli stats                # what is in the corpus
     python -m src.cli catalog              # write data/catalog.jsonl (provenance)
     python -m src.cli serve                # start the API (with the scheduler)
+    python -m src.cli worker               # keep the corpus current without the API
 
 Every command reads the same settings as the API (``.env`` / environment).
 """
@@ -14,7 +15,11 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import signal
 import sys
+import threading
+from functools import cache
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -125,6 +130,47 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_worker(_args: argparse.Namespace) -> int:
+    """Run the update scheduler in the foreground until stopped.
+
+    For deployments that keep the API and the updater in separate processes
+    (set ``SYNC_ENABLED=0`` on the API replicas and run one worker).
+    """
+    from src.retrieval.embedder import build_embedder
+    from src.sync.pipeline import SyncPipeline
+    from src.sync.scheduler import SyncScheduler
+
+    settings = get_settings()
+    db = get_database()
+
+    @cache
+    def embedder():  # type: ignore[no-untyped-def]
+        return build_embedder(
+            settings.embedding_backend,
+            settings.embedding_model,
+            cache_dir=settings.model_cache_dir,
+            threads=settings.embedding_threads,
+            batch_size=settings.embedding_batch_size,
+        )
+
+    scheduler = SyncScheduler(
+        db,
+        lambda: SyncPipeline(db, settings, embedder=embedder).run(trigger="worker"),
+        settings.sync_interval_hours,
+        run_on_startup=True,
+    )
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    scheduler.start()
+    logging.getLogger(__name__).info(
+        "update worker started; syncing every %.1f hours", settings.sync_interval_hours
+    )
+    stop.wait()
+    scheduler.stop()
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     """Start the HTTP API."""
     import uvicorn
@@ -162,9 +208,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve = sub.add_parser("serve", help="run the API server")
     serve.add_argument("--host", default="0.0.0.0")
-    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     serve.add_argument("--reload", action="store_true")
     serve.set_defaults(func=cmd_serve)
+
+    worker = sub.add_parser("worker", help="run the update scheduler without the API")
+    worker.set_defaults(func=cmd_worker)
     return parser
 
 

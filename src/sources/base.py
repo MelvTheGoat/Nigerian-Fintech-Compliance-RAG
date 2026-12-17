@@ -104,6 +104,15 @@ class Source(Protocol):
         """List every in-scope publication currently on the regulator's site."""
         ...
 
+    def is_excluded(self, url: str, title: str) -> bool:
+        """True when a stored document is now outside this source's scope.
+
+        Such documents are removed from the corpus rather than flagged as
+        delisted, because the regulator did not withdraw them: the scope
+        rules changed.
+        """
+        ...
+
 
 def classify_doc_type(title: str) -> str:
     """Infer the instrument type from a title.

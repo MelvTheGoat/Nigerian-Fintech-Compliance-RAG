@@ -525,7 +525,7 @@ class CorpusIndex:
 
         final: list[RetrievedPassage] = []
         taken: dict[int, int] = {}
-        for idx, score, raw in results:
+        for idx, final_score, model_score in results:
             doc = int(self.doc_index[idx])
             if max_per_document and taken.get(doc, 0) >= max_per_document:
                 continue
@@ -533,11 +533,11 @@ class CorpusIndex:
             final.append(
                 RetrievedPassage(
                     chunk=self.chunk(idx),
-                    score=float(score),
+                    score=float(final_score),
                     document=self.documents[doc],
                     dense_rank=dense_rank.get(idx),
                     sparse_rank=sparse_rank.get(idx),
-                    rerank_score=raw,
+                    rerank_score=model_score,
                 )
             )
             if len(final) >= top_k:

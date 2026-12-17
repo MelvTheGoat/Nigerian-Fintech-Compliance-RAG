@@ -150,3 +150,24 @@ def test_choose_title_prefers_readable_filenames() -> None:
         "Strategic Roadmap and Action Plan"
     )
     assert choose_title("Srap", "") == "Srap"
+
+
+def test_documents_outside_scope_are_pruned(
+    synced_db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> None:
+    removed = regulator.listing.pop(2)
+    regulator.is_excluded = lambda url, title: url == removed.url  # type: ignore[attr-defined]
+    summary = make_pipeline(synced_db, settings, regulator, embedder).run(trigger="test")
+    assert summary["stats"]["pruned"] == 1
+    assert summary["stats"]["delisted"] == 0
+    with synced_db.session() as session:
+        assert (
+            session.execute(
+                select(Document).where(Document.url == removed.url)
+            ).scalar_one_or_none()
+            is None
+        )
+        orphans = session.execute(
+            select(func.count(Chunk.id)).where(~Chunk.document_id.in_(select(Document.id)))
+        ).scalar_one()
+        assert orphans == 0
