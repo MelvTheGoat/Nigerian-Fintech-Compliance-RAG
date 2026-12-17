@@ -480,17 +480,21 @@ class SyncPipeline:
                         del existing[url]
                         stats.pruned += 1
 
-            # Flag publications that disappeared from the listing, unless the
-            # listing shrank so much that a partial outage is more likely.
+            # Flag publications that disappeared from the listing, unless part
+            # of the listing failed to load or it shrank so much that an
+            # outage is more likely than a withdrawal.
             listed_before = [r for r in existing.values() if r.listed and r.url not in seen_urls]
-            if discovered and len(listed_before) < max(25, 0.2 * len(existing)):
+            partial = bool(getattr(source, "last_discovery_partial", False))
+            if partial:
+                stats.source_errors.setdefault(source_name, "listing was incomplete")
+            if discovered and not partial and len(listed_before) < max(25, 0.2 * len(existing)):
                 for row in listed_before:
                     row.listed = False
                     stats.delisted += 1
                     self._event(session, "delisted", row, run_id, "no longer listed by regulator")
             elif listed_before:
                 logger.warning(
-                    "%s: %d documents missing from listing; not delisting (possible outage)",
+                    "%s: %d documents missing from listing; not delisting (incomplete listing)",
                     source_name,
                     len(listed_before),
                 )

@@ -93,6 +93,18 @@ def test_removed_listing_is_delisted_not_deleted(
         assert doc.n_chunks > 0
 
 
+def test_partial_listing_delists_nothing(
+    synced_db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> None:
+    regulator.listing = regulator.listing[1:]
+    regulator.last_discovery_partial = True
+    summary = make_pipeline(synced_db, settings, regulator, embedder).run(trigger="test")
+    assert summary["stats"]["delisted"] == 0
+    assert summary["stats"]["source_errors"] == {"fake": "listing was incomplete"}
+    with synced_db.session() as session:
+        assert all(d.listed for d in session.execute(select(Document)).scalars())
+
+
 def test_missing_file_is_recorded_as_failure(
     db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
 ) -> None:

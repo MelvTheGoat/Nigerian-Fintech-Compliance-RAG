@@ -99,6 +99,9 @@ class Source(Protocol):
 
     #: Short name used in settings and the database (``cbn``).
     name: str
+    #: Set by :meth:`discover` when part of the listing could not be read
+    #: (for example one feed failed). Nothing is flagged as delisted then.
+    last_discovery_partial: bool
 
     def discover(self, client: httpx.Client) -> list[DiscoveredDocument]:
         """List every in-scope publication currently on the regulator's site."""

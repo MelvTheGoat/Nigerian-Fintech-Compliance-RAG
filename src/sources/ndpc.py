@@ -191,6 +191,8 @@ class NDPCSource:
         """
         self.include_news = include_news
         self.include_pages = include_pages
+        # Any failed request fails the whole discovery, so a listing is never partial.
+        self.last_discovery_partial = False
 
     def _paged(self, client: httpx.Client, endpoint: str, **params: Any) -> list[dict]:
         items: list[dict] = []

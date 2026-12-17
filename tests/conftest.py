@@ -88,6 +88,7 @@ class FakeRegulator:
     name = "fake"
 
     def __init__(self) -> None:
+        self.last_discovery_partial = False
         self.files: dict[str, bytes] = {
             f"{BASE}/data-act.pdf": make_pdf(DATA_ACT_PAGES),
             f"{BASE}/tiers-2026.pdf": make_pdf(TIERS_CIRCULAR_PAGES),

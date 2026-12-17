@@ -190,6 +190,7 @@ class CBNSource:
             feeds: Feed name -> category map; defaults to :data:`FEEDS`.
         """
         self.feeds = feeds or FEEDS
+        self.last_discovery_partial = False
 
     def _fetch_feed(self, client: httpx.Client, feed: str) -> list[dict]:
         response = client.get(f"{BASE_URL}/api/{feed}", params={"format": "json"})
@@ -251,6 +252,7 @@ class CBNSource:
 
         if feed_failures == len(self.feeds):
             raise RuntimeError("every CBN listing feed failed; the site may be down")
+        self.last_discovery_partial = feed_failures > 0
 
         documents = [d for d in by_url.values() if self._in_scope(d)]
         documents = self._latest_lists_only(documents)
