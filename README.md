@@ -160,7 +160,7 @@ with `docker compose logs -f worker`.
 
 ### Without Docker
 
-Requires Python 3.11+ and, for scanned documents, Tesseract
+Requires Python 3.12+ and, for scanned documents, Tesseract
 (`apt-get install tesseract-ocr` or `brew install tesseract`).
 
 ```bash
@@ -281,7 +281,7 @@ mypy src eval
 
 The tests need no network and no API key: they run the full update pipeline
 against a simulated regulator website, with a small offline embedder. GitHub
-Actions runs lint, type checks and tests on Python 3.11, 3.12 and 3.13, and
+Actions runs lint, type checks and tests on Python 3.12 and 3.13, and
 builds the Docker image.
 
 ```
