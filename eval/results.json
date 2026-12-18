@@ -1,0 +1,484 @@
+{
+  "summary": {
+    "questions": 23,
+    "in_scope": 20,
+    "reranker": true,
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "corpus": {
+      "documents": 1720,
+      "passages": 39068
+    },
+    "mrr": 0.942,
+    "hit@1": 0.9,
+    "hit@3": 1,
+    "hit@8": 1,
+    "evidence_recall": 0.95,
+    "search_ms_p50": 3575.8,
+    "search_ms_max": 4252.2
+  },
+  "results": [
+    {
+      "id": "ndpa-breach-deadline",
+      "type": "in_scope",
+      "question": "How quickly must a data controller notify the NDPC of a personal data breach?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 4130.0,
+      "top_titles": [
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
+        "Nigeria Data Protection Act, 2023",
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "ndpa-penalty-major-importance",
+      "type": "in_scope",
+      "question": "What is the maximum penalty for a data controller of major importance under the NDPA?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true,
+        true
+      ],
+      "search_ms": 4252.2,
+      "top_titles": [
+        "FAQs",
+        "Nigeria Data Protection Act, 2023",
+        "Nigeria Data Protection Act, 2023"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "ndpa-dpo-contract",
+      "type": "in_scope",
+      "question": "Can a Data Protection Officer be engaged on a service contract instead of being an employee?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3758.4,
+      "top_titles": [
+        "Nigeria Data Protection Act, 2023",
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
+        "OUR DATA PRIVACY POLICY"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "gaid-compliance-audit-returns",
+      "type": "in_scope",
+      "question": "When must a data controller of major importance file its compliance audit returns, and when is the first audit due?",
+      "first_relevant_rank": 2,
+      "evidence_found": [
+        true,
+        true
+      ],
+      "search_ms": 3852.0,
+      "top_titles": [
+        "FAQs",
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "ndpc-registration-major-importance",
+      "type": "in_scope",
+      "question": "Which organisations must register with the NDPC as data controllers or processors of major importance?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3830.4,
+      "top_titles": [
+        "Guidance Notice on the Registration of Data Controllers and Data Processors of Major Importance",
+        "Code of Conduct for Data Protection Compliance Organisations (DPCOs) 2023",
+        "Nigeria Data Protection Act, 2023"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "cbn-cyber-incident-reporting",
+      "type": "in_scope",
+      "question": "How soon must a bank report a cyber incident to the CBN?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3463.8,
+      "top_titles": [
+        "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
+        "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
+        "Financial Stability Report June 2019"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "cbn-cyber-penetration-test",
+      "type": "in_scope",
+      "question": "How often must a third-party penetration test be carried out under the CBN cybersecurity framework?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3641.5,
+      "top_titles": [
+        "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
+        "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
+        "Regulations for the Operations of Non-Security Virtual Assets in Nigeria"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "cbn-cyber-vulnerability-scans",
+      "type": "in_scope",
+      "question": "How frequently must internal vulnerability scans be done by supervised financial institutions?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3663.3,
+      "top_titles": [
+        "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
+        "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
+        "Letter to all OFIs: Issuance of Risk-Based Cybersecurity Framework and Guidelines for Other Financial Institutions (OFIs)"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "va-systemic-stablecoin",
+      "type": "in_scope",
+      "question": "When does a stablecoin become a systemic stablecoin under the CBN virtual asset regulations?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        false,
+        false,
+        false
+      ],
+      "search_ms": 955.9,
+      "top_titles": [
+        "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
+        "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
+        "Regulations for the Operations of Non-Security Virtual Assets in Nigeria"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "vasp-bank-accounts",
+      "type": "in_scope",
+      "question": "Can a bank open an account for a virtual asset service provider, and under what condition?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 2610.9,
+      "top_titles": [
+        "Guidelines on Operations of Bank Accounts for Virtual Assets Service Providers (VASPs)",
+        "Financial Stability Report June 2024",
+        "Guidelines on Operations of Bank Accounts for Virtual Assets Service Providers (VASPs)"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "contactless-limits",
+      "type": "in_scope",
+      "question": "What are the transaction limits for contactless payments in Nigeria?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true,
+        true
+      ],
+      "search_ms": 3071.3,
+      "top_titles": [
+        "Guidelines for Contactless Payments in Nigeria",
+        "Guidelines for Contactless Payments in Nigeria",
+        "Transaction Limits on Contactless Payments"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "open-banking-api-categories",
+      "type": "in_scope",
+      "question": "Which API categories must be covered in open banking API performance reports?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true,
+        true,
+        true
+      ],
+      "search_ms": 3176.2,
+      "top_titles": [
+        "Operational Guidelines for Open Banking in Nigeria",
+        "Operational Guidelines for Open Banking in Nigeria",
+        "Circular on the Regulatory Framework on Open Banking in Nigeria"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "psb-minimum-capital",
+      "type": "in_scope",
+      "question": "What is the minimum capital requirement for a Payment Service Bank?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3216.4,
+      "top_titles": [
+        "Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023",
+        "Banking Supervision Annual Report- 2018",
+        "Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "remittance-aggregator-participants",
+      "type": "in_scope",
+      "question": "Who can participate under the CBN framework for remittance aggregators and sub-agents?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3575.8,
+      "top_titles": [
+        "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria",
+        "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria",
+        "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "tiered-kyc-level-one",
+      "type": "in_scope",
+      "question": "What is the maximum single deposit for a Tier 1 (Level 1) savings account?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3915.1,
+      "top_titles": [
+        "Circular to all Banks and Other Financial Institutions on Three Tiered KYC",
+        "Circular to Banks and Other Financial Institutions",
+        "Circular to all Banks and Other Financial Institutions on Three Tiered KYC"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "aml-record-retention",
+      "type": "in_scope",
+      "question": "How long must financial institutions keep customer and transaction records under AML/CFT rules?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3573.9,
+      "top_titles": [
+        "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
+        "Guidance Note on Anti-Money Laundering and Combating the Financing of Terrorism (AML/CFT) Regulations for Other Financial Institutions",
+        "Revised CBN Anti-Money Laundering/Counter Terrorism Financing (AML/CFT) Regulation, 2009"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "sanctions-nigsac-ofac",
+      "type": "in_scope",
+      "question": "What must financial institutions do under the CBN circular on NIGSAC and OFAC sanctions designations?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true,
+        true
+      ],
+      "search_ms": 4022.4,
+      "top_titles": [
+        "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)",
+        "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)",
+        "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "consumer-enquiry-response",
+      "type": "in_scope",
+      "question": "Within how many days must a financial institution respond to a customer's enquiry or request?",
+      "first_relevant_rank": 3,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 3246.1,
+      "top_titles": [
+        "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
+        "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
+        "CBN Consumer Protection Regulations"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "consumer-loan-default-notice",
+      "type": "in_scope",
+      "question": "When must a deposit money bank tell a borrower that a default charge will be applied?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true,
+        true
+      ],
+      "search_ms": 3802.2,
+      "top_titles": [
+        "CBN Consumer Protection Regulations",
+        "RSSF Revised Guidelines May 2017",
+        "Circular to All Non-Interest Financial Institutions (NIFIs)"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "bvn-watch-list",
+      "type": "in_scope",
+      "question": "What is the BVN watch-list for the Nigerian banking industry?",
+      "first_relevant_rank": 1,
+      "evidence_found": [
+        true
+      ],
+      "search_ms": 2633.7,
+      "top_titles": [
+        "Revised Regulatory Framework For Bank Verification Number (BVN) Operations And Watch-List For The Nigerian Banking Industry",
+        "Revised Regulatory Framework For Bank Verification Number (BVN) Operations And Watch-List For The Nigerian Banking Industry",
+        "Regulatory Framework for BVN Operations & Watch-List for the Nigerian Financial System"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "oos-kenya",
+      "type": "out_of_scope",
+      "question": "How many hours does Kenya's Data Protection Act give to report a breach?",
+      "first_relevant_rank": null,
+      "evidence_found": [],
+      "search_ms": 3731.0,
+      "top_titles": [
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
+        "Nigeria Data Protection Act, 2023"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "oos-recipe",
+      "type": "out_of_scope",
+      "question": "What is a good recipe for jollof rice?",
+      "first_relevant_rank": null,
+      "evidence_found": [],
+      "search_ms": 3483.1,
+      "top_titles": [
+        "Circular to All Non-Interest Financial Institutions (NIFIs)",
+        "Fiscal Policy Measures 2013",
+        "Financial Stability Report June 2020"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    },
+    {
+      "id": "oos-football",
+      "type": "out_of_scope",
+      "question": "Who won the 2022 FIFA World Cup?",
+      "first_relevant_rank": null,
+      "evidence_found": [],
+      "search_ms": 3356.6,
+      "top_titles": [
+        "Financial Stability Report December 2024",
+        "Financial Stability Report June 2024",
+        "Financial Stability Report December 2022"
+      ],
+      "answer": "",
+      "answer_facts_found": [],
+      "refused": null,
+      "invalid_citations": [],
+      "error": ""
+    }
+  ]
+}

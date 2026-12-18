@@ -261,7 +261,12 @@ python -m eval.run_eval --generate         # also grade the written answers
 python -m eval.run_eval --markdown eval/RESULTS.md --json eval/results.json
 ```
 
-The latest results are in [`eval/RESULTS.md`](eval/RESULTS.md).
+The latest results are in [`eval/RESULTS.md`](eval/RESULTS.md). On the full
+corpus (1,720 documents, 39,068 passages) the right document is the first
+result for 18 of the 20 in-scope questions and in the top three for all 20,
+with 95% of the required evidence passages retrieved. Search took about 3.6
+seconds per question (median) on a 4-CPU machine, most of it the reranker;
+lower `RERANK_CANDIDATES` or set `ENABLE_RERANKER=0` if speed matters more.
 
 ---
 
