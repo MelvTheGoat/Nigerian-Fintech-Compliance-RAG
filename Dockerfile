@@ -34,6 +34,7 @@ RUN if [ "$PRELOAD_MODELS" = "1" ]; then \
     fi
 
 COPY src ./src
+COPY web ./web
 
 RUN useradd --create-home --uid 10001 app \
     && mkdir -p /app/data \

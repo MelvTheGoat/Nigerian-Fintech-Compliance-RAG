@@ -42,7 +42,7 @@ from sqlalchemy import func, or_, select
 from starlette.concurrency import run_in_threadpool
 
 from src import __version__
-from src.api.limits import BodySizeLimit, RateLimiter
+from src.api.limits import BodySizeLimit, RateLimiter, SecurityHeaders
 from src.api.schemas import AskRequest, FeedbackRequest, SearchRequest, SyncRequest
 from src.config import Settings, get_settings
 from src.constants import INSUFFICIENT_CONTEXT_MARKER
@@ -374,6 +374,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
         lifespan=lifespan,
     )
     app.add_middleware(BodySizeLimit)
+    app.add_middleware(SecurityHeaders)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins or ["*"],

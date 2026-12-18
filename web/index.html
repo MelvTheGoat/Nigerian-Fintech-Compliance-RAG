@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clause — Nigerian fintech regulation, answered from the source</title>
+  <meta name="description" content="Plain-English answers to CBN and NDPC compliance questions, each quoted from the official circular, regulation or Act, with the clause and page.">
+  <meta name="theme-color" content="#03203D">
+  <meta property="og:title" content="Clause — Ask the rulebook">
+  <meta property="og:description" content="Answers to CBN and NDPC compliance questions, quoted from the official publications.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/anton-latin-f043da41.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#ask-form">Skip to the question box</a>
+
+  <header class="site-header wrap">
+    <a class="brand" href="#top" aria-label="Clause, home">
+      <span class="brand-name">CLAUSE</span>
+      <span class="brand-tag">CBN · NDPC</span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="#ask">Ask</a>
+      <a href="#new">What's new</a>
+      <a href="#library">Library</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <a class="btn btn-red" href="#ask-form" data-focus-ask>Start asking</a>
+  </header>
+
+  <main id="top">
+    <div class="notice wrap" id="service-notice" hidden role="status"></div>
+
+    <section id="ask" class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-main">
+        <p class="kicker">Nigerian fintech regulation — answered from the source</p>
+        <h1 id="hero-title" class="display">Ask the<br><span class="red">rulebook.</span></h1>
+        <p class="lede">Plain-English answers to CBN and NDPC compliance questions, each one quoted from the official circular, regulation or Act — with the clause and page, so you can check it in seconds.</p>
+
+        <form id="ask-form" class="ask-form" autocomplete="off">
+          <div class="scope" id="ask-scope" hidden>
+            <span>Asking within: <strong id="ask-scope-title"></strong></span>
+            <button type="button" class="scope-clear" id="ask-scope-clear" aria-label="Search the whole library again">Remove</button>
+          </div>
+          <div class="ask-row">
+            <label for="question" class="visually-hidden">Your question</label>
+            <input id="question" name="question" type="text" maxlength="2000" required
+                   placeholder="How fast must we report a data breach?">
+            <button type="submit" class="ask-btn" id="ask-submit">Ask</button>
+          </div>
+          <fieldset class="ask-filters">
+            <legend class="visually-hidden">Regulator</legend>
+            <label><input type="radio" name="issuer" value="" checked> Both regulators</label>
+            <label><input type="radio" name="issuer" value="CBN"> CBN only</label>
+            <label><input type="radio" name="issuer" value="NDPC"> NDPC only</label>
+          </fieldset>
+        </form>
+
+        <div class="chips" id="examples" aria-label="Example questions">
+          <button type="button" class="chip" data-question="What is the maximum single deposit for a Tier 1 savings account?">Tier 1 KYC limits</button>
+          <button type="button" class="chip" data-question="How soon must a bank report a cyber incident to the CBN?">Cyber incident reporting</button>
+          <button type="button" class="chip" data-question="How quickly must a data controller notify the NDPC of a personal data breach?">Data breach notification</button>
+          <button type="button" class="chip" data-question="How long must financial institutions keep customer and transaction records?">AML record keeping</button>
+        </div>
+      </div>
+
+      <aside class="poster" aria-label="Example answer">
+        <div class="poster-figure">
+          <span class="poster-number">72</span>
+          <span class="poster-unit">Hours</span>
+        </div>
+        <p class="poster-caption">to tell the NDPC about a personal data breach that puts people at risk.</p>
+        <div class="card card-shadow-blue sample">
+          <p class="label">Sample answer</p>
+          <p class="sample-q">How quickly do we have to report a personal data breach?</p>
+          <p>Within <strong>72 hours</strong> of becoming aware of a breach that is likely to result in a risk to the rights and freedoms of individuals, the data controller must notify the Commission <span class="cite cite-static">1</span></p>
+          <p class="sample-source">1 · Nigeria Data Protection Act, 2023 — Section 40(2)</p>
+        </div>
+      </aside>
+    </section>
+
+    <section id="thread" class="thread wrap" aria-label="Answers" hidden>
+      <div id="turns" class="turns"></div>
+      <form id="followup-form" class="followup" autocomplete="off">
+        <label for="followup" class="visually-hidden">Ask a follow-up question</label>
+        <input id="followup" type="text" maxlength="2000" placeholder="Ask a follow-up, e.g. “And for Tier 2?”">
+        <button type="submit" class="ask-btn">Ask</button>
+        <button type="button" class="btn btn-ghost" id="new-conversation">New question</button>
+      </form>
+    </section>
+
+    <section id="new" class="band-white" aria-labelledby="new-title">
+      <div class="wrap section">
+        <div class="section-head">
+          <h2 id="new-title" class="display-2">New from the<br><span class="red">regulators</span></h2>
+          <p class="section-note" id="new-note">Checked against cbn.gov.ng and ndpc.gov.ng automatically. New rules are searchable as soon as they land.</p>
+        </div>
+        <ol class="rows rows-light" id="new-list" aria-live="polite">
+          <li class="rows-empty">Loading the latest publications…</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="library" class="wrap section" aria-labelledby="library-title">
+      <h2 id="library-title" class="visually-hidden">Library</h2>
+      <div class="stats">
+        <div class="stat stat-red">
+          <span class="stat-number" id="stat-cbn">1,500+</span>
+          <span class="stat-label">CBN circulars, regulations, guidelines and frameworks</span>
+        </div>
+        <div class="stat stat-blue">
+          <span class="stat-number" id="stat-ndpc">290+</span>
+          <span class="stat-label">NDPC instruments, guidance notices and releases</span>
+        </div>
+        <div class="stat stat-white">
+          <span class="stat-number" id="stat-interval">6 HRS</span>
+          <span class="stat-label">between automatic checks for new and changed publications</span>
+        </div>
+      </div>
+
+      <div class="library">
+        <div class="library-head">
+          <h3 class="display-3">Browse the library</h3>
+          <p class="library-count" id="library-count" aria-live="polite"></p>
+        </div>
+        <form id="library-form" class="library-form" role="search">
+          <label class="field field-grow">
+            <span>Search titles and references</span>
+            <input type="search" id="lib-q" placeholder="e.g. open banking, BSD/DIR, cybersecurity">
+          </label>
+          <label class="field">
+            <span>Regulator</span>
+            <select id="lib-issuer">
+              <option value="">Both</option>
+              <option value="CBN">CBN</option>
+              <option value="NDPC">NDPC</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Type</span>
+            <select id="lib-type">
+              <option value="instruments">Rules and guidance</option>
+              <option value="">Everything, including news</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select id="lib-status">
+              <option value="">Any status</option>
+              <option value="active">Current</option>
+              <option value="superseded">Superseded</option>
+              <option value="exposure_draft">Exposure drafts</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Sort</span>
+            <select id="lib-sort">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title">Title A–Z</option>
+            </select>
+          </label>
+        </form>
+        <ol class="rows rows-dark" id="library-list"></ol>
+        <button type="button" class="btn btn-ghost load-more" id="library-more" hidden>Show more</button>
+      </div>
+    </section>
+
+    <section id="how" class="wrap section how" aria-labelledby="how-title">
+      <h2 id="how-title" class="visually-hidden">How it works</h2>
+      <div class="step">
+        <span class="step-n">01</span>
+        <h3 class="display-3">Ask like a person</h3>
+        <p>Type the question the way you'd ask a colleague. No section numbers needed, and follow-up questions keep the context.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">02</span>
+        <h3 class="display-3">Every rule, searched</h3>
+        <p>Payments, AML/CFT, KYC, cybersecurity, consumer protection and data protection — read straight from the regulators, with replaced editions flagged.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">03</span>
+        <h3 class="display-3">Check the clause</h3>
+        <p>Every claim links to the exact passage, page and official PDF. If the publications don't answer the question, it says so.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span class="brand-name brand-name-sm">CLAUSE</span>
+      <p>Information, not legal advice. Answers quote official CBN and NDPC publications; confirm against the linked source before acting.</p>
+      <p class="footer-meta" id="footer-meta">Sources: cbn.gov.ng · ndpc.gov.ng</p>
+    </div>
+  </footer>
+
+  <dialog id="doc-dialog" class="doc-dialog" aria-labelledby="doc-title">
+    <div class="doc-inner">
+      <button type="button" class="doc-close" id="doc-close" aria-label="Close">×</button>
+      <div id="doc-body"></div>
+    </div>
+  </dialog>
+
+  <noscript><p class="wrap noscript">This site needs JavaScript to ask questions and browse the library.</p></noscript>
+</body>
+</html>

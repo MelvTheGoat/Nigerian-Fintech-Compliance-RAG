@@ -154,7 +154,7 @@ class Settings:
     daily_request_cap: int = field(default_factory=lambda: _env_int("DAILY_REQUEST_CAP", 5000))
     # Reverse proxies in front of the API that append to X-Forwarded-For.
     trusted_proxies: int = field(default_factory=lambda: _env_int("TRUSTED_PROXIES", 1))
-    web_dist_dir: Path = field(default_factory=lambda: Path(_env("WEB_DIST_DIR", "web/dist")))
+    web_dist_dir: Path = field(default_factory=lambda: Path(_env("WEB_DIST_DIR", "web")))
 
     @property
     def raw_dir(self) -> Path:

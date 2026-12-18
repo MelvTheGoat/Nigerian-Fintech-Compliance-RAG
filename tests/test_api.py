@@ -6,6 +6,7 @@ import dataclasses
 import json
 import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -239,3 +240,23 @@ def test_oversized_bodies_are_refused(client: TestClient) -> None:
         "/api/search", content=chunks(), headers={"content-type": "application/json"}
     )
     assert response.status_code == 413
+
+
+def test_website_is_served_with_security_headers(
+    synced_db: Database, settings: Settings, embedder: HashingEmbedder
+) -> None:
+    web = Path(__file__).resolve().parent.parent / "web"
+    with _client(dataclasses.replace(settings, web_dist_dir=web), synced_db, embedder) as c:
+        page = c.get("/")
+        assert page.status_code == 200
+        assert "Ask the" in page.text
+        assert "default-src 'self'" in page.headers["content-security-policy"]
+        assert page.headers["x-frame-options"] == "DENY"
+        assert (
+            c.get("/app.js")
+            .headers["content-type"]
+            .startswith(("text/javascript", "application/javascript"))
+        )
+        assert c.get("/fonts/fonts.css").status_code == 200
+        assert c.get("/api/health").json()["status"] == "ok"
+        assert "content-security-policy" not in c.get("/docs").headers

@@ -225,8 +225,9 @@ Questions are rate-limited per client (`RATE_LIMIT_REQUESTS` per
 `RATE_LIMIT_WINDOW_SECONDS`) with an overall `DAILY_REQUEST_CAP`, which is
 stored in the database and therefore shared by every replica.
 
-If a built web client exists at `WEB_DIST_DIR` (default `web/dist`), the API
-serves it at `/`.
+The website in `web/` is served by the same process at `/` (set
+`WEB_DIST_DIR` to serve another directory, or point it at a missing one to run
+the API alone).
 
 ---
 
