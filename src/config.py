@@ -19,6 +19,12 @@ load_dotenv(override=False)
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+DEFAULT_SEED_URL = (
+    "https://github.com/MelvTheGoat/Nigerian-Fintech-Compliance-RAG"
+    "/releases/download/library/library.sqlite.gz"
+)
+
+
 def _env(name: str, default: str = "") -> str:
     """Return a stripped environment variable, falling back to ``default``."""
     return os.environ.get(name, default).strip()
@@ -129,6 +135,9 @@ class Settings:
         default_factory=lambda: _env_float("SYNC_INTERVAL_HOURS", 6.0)
     )
     sync_on_startup: bool = field(default_factory=lambda: _env_bool("SYNC_ON_STARTUP", True))
+    #: Ready-built library loaded on first boot when the database is empty
+    #: (published by the GitHub Actions updater). Empty disables seeding.
+    seed_url: str = field(default_factory=lambda: _env("SEED_URL", DEFAULT_SEED_URL))
     sync_sources: list[str] = field(default_factory=lambda: _env_list("SYNC_SOURCES", "cbn,ndpc"))
     sync_recheck_days: int = field(default_factory=lambda: _env_int("SYNC_RECHECK_DAYS", 30))
     sync_workers: int = field(default_factory=lambda: _env_int("SYNC_WORKERS", 4))

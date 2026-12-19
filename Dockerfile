@@ -24,6 +24,14 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# The app runs as an unprivileged user. Directories are created and owned
+# before anything large is added, so no later layer has to re-own (and so
+# duplicate) the model files.
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/data "$MODEL_CACHE_DIR" \
+    && chown app:app /app /app/data "$MODEL_CACHE_DIR"
+USER app
+
 # Bake the embedding and reranking models into the image so a new container
 # answers its first question without downloading anything.
 ARG PRELOAD_MODELS=1
@@ -33,13 +41,8 @@ RUN if [ "$PRELOAD_MODELS" = "1" ]; then \
       python -c "from fastembed import TextEmbedding; from fastembed.rerank.cross_encoder import TextCrossEncoder; TextEmbedding('$EMBEDDING_MODEL', cache_dir='$MODEL_CACHE_DIR'); TextCrossEncoder('$RERANKER_MODEL', cache_dir='$MODEL_CACHE_DIR')"; \
     fi
 
-COPY src ./src
-COPY web ./web
-
-RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /app/data \
-    && chown -R app:app /app
-USER app
+COPY --chown=app:app src ./src
+COPY --chown=app:app web ./web
 
 VOLUME ["/app/data"]
 EXPOSE 8000

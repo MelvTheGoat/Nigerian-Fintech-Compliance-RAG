@@ -55,9 +55,40 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     needs: quality
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
-      - name: Build the image (without baking models, to keep CI fast)
-        run: docker build --build-arg PRELOAD_MODELS=0 -t ng-compliance:ci .
+
+      - name: Build the image
+        run: docker build -t app:ci .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name app -p 8000:8000 \
+            -e SEED_URL= -e SYNC_ENABLED=0 -e LLM_PROVIDER=stub app:ci
+          for i in $(seq 1 60); do curl -fsS localhost:8000/api/health && break; sleep 2; done
+          curl -fsS localhost:8000/api/health
+          curl -fsS localhost:8000/ | grep -qi "rulebook"
+          curl -fsSI localhost:8000/ | grep -qi "content-security-policy"
+
+      - name: Logs
+        if: failure()
+        run: docker logs app
+
+      # Every change on main is published as a ready-to-run image:
+      #   docker pull ghcr.io/<owner>/<repo>:latest
+      - name: Publish to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag app:ci "$image:latest"
+          docker tag app:ci "$image:${GITHUB_SHA::7}"
+          docker push "$image:${GITHUB_SHA::7}"
+          docker push "$image:latest"

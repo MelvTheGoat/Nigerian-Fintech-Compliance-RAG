@@ -35,6 +35,7 @@ class SyncScheduler:
         run_sync: Callable[[], dict[str, Any]],
         interval_hours: float,
         run_on_startup: bool = True,
+        prepare: Callable[[], object] | None = None,
     ) -> None:
         """Configure the scheduler.
 
@@ -44,6 +45,8 @@ class SyncScheduler:
             interval_hours: Hours between syncs.
             run_on_startup: Sync immediately on boot when the last successful
                 sync is older than the interval (or the corpus is empty).
+            prepare: Called once in the thread before the first sync, e.g. to
+                load the published library snapshot into an empty database.
         """
         self.db = db
         self.run_sync = run_sync
@@ -51,6 +54,7 @@ class SyncScheduler:
         self.run_on_startup = run_on_startup
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.prepare = prepare
         self.last_result: dict[str, Any] | None = None
 
     def start(self) -> None:
@@ -82,6 +86,11 @@ class SyncScheduler:
         return max(0.0, remaining)
 
     def _loop(self) -> None:
+        if self.prepare is not None:
+            try:
+                self.prepare()
+            except Exception:
+                logger.exception("startup preparation failed; continuing")
         first = True
         while not self._stop.is_set():
             try:

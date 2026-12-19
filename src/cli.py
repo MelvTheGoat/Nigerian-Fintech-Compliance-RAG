@@ -131,6 +131,36 @@ def cmd_catalog(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_snapshot(args: argparse.Namespace) -> int:
+    """Write the library to a compressed snapshot file."""
+    from src.sync.snapshot import SnapshotError, export_snapshot
+
+    try:
+        result = export_snapshot(get_database(), Path(args.output))
+    except SnapshotError as exc:
+        print(f"not written: {exc}")
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+def cmd_seed(args: argparse.Namespace) -> int:
+    """Load a published library snapshot into an empty database."""
+    from src.sync.snapshot import SnapshotError, import_snapshot
+
+    source = args.source or get_settings().seed_url
+    if not source:
+        print("no snapshot source: pass --from or set SEED_URL")
+        return 1
+    try:
+        counts = import_snapshot(get_database(), source)
+    except SnapshotError as exc:
+        print(f"not loaded: {exc}")
+        return 1
+    print(json.dumps(counts, indent=2))
+    return 0
+
+
 def cmd_worker(_args: argparse.Namespace) -> int:
     """Run the update scheduler in the foreground until stopped.
 
@@ -140,6 +170,7 @@ def cmd_worker(_args: argparse.Namespace) -> int:
     from src.retrieval.embedder import build_embedder
     from src.sync.pipeline import SyncPipeline
     from src.sync.scheduler import SyncScheduler
+    from src.sync.snapshot import seed_if_empty
 
     settings = get_settings()
     db = get_database()
@@ -159,6 +190,7 @@ def cmd_worker(_args: argparse.Namespace) -> int:
         lambda: SyncPipeline(db, settings, embedder=embedder).run(trigger="worker"),
         settings.sync_interval_hours,
         run_on_startup=True,
+        prepare=lambda: seed_if_empty(db, settings),
     )
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
@@ -206,6 +238,14 @@ def build_parser() -> argparse.ArgumentParser:
     catalog = sub.add_parser("catalog", help="export the document catalogue as JSONL")
     catalog.add_argument("--output", default=str(REPO_ROOT / "data" / "catalog.jsonl"))
     catalog.set_defaults(func=cmd_catalog)
+
+    snapshot = sub.add_parser("snapshot", help="write the library to a compressed snapshot")
+    snapshot.add_argument("output", nargs="?", default="library.sqlite.gz")
+    snapshot.set_defaults(func=cmd_snapshot)
+
+    seed = sub.add_parser("seed", help="load a library snapshot into an empty database")
+    seed.add_argument("--from", dest="source", default="", help="URL or file (default SEED_URL)")
+    seed.set_defaults(func=cmd_seed)
 
     serve = sub.add_parser("serve", help="run the API server")
     serve.add_argument("--host", default="0.0.0.0")

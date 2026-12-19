@@ -17,6 +17,24 @@ the simplest to run, and Google Cloud Run with a managed PostgreSQL.
 
 ---
 
+## Quickest: one container
+
+Every change on `main` is published as a ready-to-run image. On any machine
+with Docker and 4 GB of memory:
+
+```bash
+docker run -d --restart unless-stopped -p 8000:8000 -v library:/app/data \
+  -e LLM_PROVIDER=groq -e LLM_API_KEY=your-key -e ADMIN_TOKEN=a-long-secret \
+  ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:latest
+```
+
+On first start it downloads the published library (about 125 MB) and is
+answering within a few minutes; after that it updates itself every six hours.
+If `docker pull` asks for a login, make the package public once on GitHub:
+the package page, **Package settings → Change visibility → Public**.
+
+---
+
 ## Sizing
 
 | | API | Updater |
@@ -27,7 +45,8 @@ the simplest to run, and Google Cloud Run with a managed PostgreSQL.
 
 The database holds the text and vectors of every passage: a few hundred MB.
 
-The first full build downloads about 1 GB of PDFs and embeds roughly 40,000
+With `SEED_URL` (the default) a new server loads the published library and
+skips this. Building from scratch instead downloads about 1 GB of PDFs and embeds roughly 40,000
 passages. On 4 vCPU that takes a few hours, most of it computing embeddings.
 Later updates take minutes, since only new or changed files are processed.
 
@@ -172,16 +191,20 @@ extraction upgrade downloads files again instead of reading stored copies.
 
 ## Updating from GitHub Actions
 
-`.github/workflows/sync.yml` runs an update every six hours, independently of
-wherever the API is hosted. To turn it on, add a repository secret
-**`DATABASE_URL`** (Settings → Secrets and variables → Actions) pointing at the
-production PostgreSQL, which must accept connections from the internet. It
-can also be started by hand from the Actions tab, optionally for one
-regulator.
+`.github/workflows/sync.yml` runs an update every six hours with no setup:
+it loads the last published library, fetches what changed on the CBN and
+NDPC websites, and publishes the result to the release `library`, which new
+servers load on first boot. It can also be started by hand from the Actions
+tab, optionally for one regulator.
 
-A job is limited to five hours. If the first full build takes longer, the next
-run continues where the last one stopped, because finished documents are not
-processed again and only passages without vectors are embedded.
+To also update a production PostgreSQL directly, add a repository secret
+**`DATABASE_URL`** (Settings → Secrets and variables → Actions); it must
+accept connections from the internet.
+
+A job stops after four and a half hours and publishes what it has. The very
+first build may need two runs; the second continues where the first stopped,
+because finished documents are not processed again and only passages without
+vectors are embedded.
 
 ---
 

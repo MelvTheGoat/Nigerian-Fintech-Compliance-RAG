@@ -105,6 +105,18 @@ update re-processes the stored files without downloading them again.
 
 ---
 
+### A ready-built library
+
+Building the library from scratch takes hours. So the GitHub Actions updater
+also publishes the finished library — every document, passage and vector,
+about 125 MB compressed — as the release
+[`library`](https://github.com/MelvTheGoat/Nigerian-Fintech-Compliance-RAG/releases/tag/library),
+refreshed after every run. It needs no secrets or setup: it starts from the
+last published copy and adds what changed. A new server with an empty
+database loads it on first boot (`SEED_URL`) and is answering within minutes;
+its own updater takes over from there. User feedback and server history are
+never published.
+
 ## How an answer is produced
 
 **Search.** Each question is searched two ways at once: by meaning, with
@@ -146,13 +158,26 @@ the language model is unavailable.
 
 ### With Docker (recommended)
 
+Quickest: the published image, one container, SQLite on a volume.
+
+```bash
+docker run -d -p 8000:8000 -v library:/app/data \
+  -e LLM_PROVIDER=groq -e LLM_API_KEY=your-key \
+  ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:latest
+```
+
+It loads the published library on first start, then keeps itself up to date.
+The site is at http://localhost:8000.
+
+For production, with PostgreSQL and a separate update worker:
+
 ```bash
 cp .env.example .env    # set LLM_API_KEY, ADMIN_TOKEN and POSTGRES_PASSWORD
 docker compose up -d --build
 ```
 
 This starts PostgreSQL, the API on port 8000 and the update worker. The worker
-builds the corpus on first start. A full first build downloads roughly 1 GB
+loads the published library on first start. Building from scratch instead (`SEED_URL=`) downloads roughly 1 GB
 of PDFs and takes a few hours, most of it computing embeddings. The API
 starts answering with keyword search once the documents are extracted, and
 switches to full search by itself when the embeddings are done. Follow it
@@ -185,6 +210,8 @@ replicas, the worker and the GitHub Actions updater should share.
 | `python -m src.cli serve [--port 8000]` | Run the API (and, if enabled, its scheduler) |
 | `python -m src.cli stats` | Summarise the corpus and the last updates |
 | `python -m src.cli catalog [--output path]` | Export the document list as JSON Lines |
+| `python -m src.cli snapshot [file]` | Write the library to a compressed snapshot |
+| `python -m src.cli seed [--from url-or-file]` | Load a snapshot into an empty database |
 
 ---
 
@@ -242,6 +269,7 @@ explanation in [`.env.example`](.env.example). The ones that matter most:
 | `DATABASE_URL` | SQLite in `data/` | Use PostgreSQL in production |
 | `SYNC_ENABLED` | `1` | Run the updater inside the API process |
 | `SYNC_INTERVAL_HOURS` | `6` | How often to check the regulators |
+| `SEED_URL` | the published library | Loaded on first boot when the database is empty |
 | `SYNC_RECHECK_DAYS` | `30` | How often to re-download known files to catch silent replacements |
 | `ENABLE_RERANKER` | `1` | Cross-encoder re-scoring; off is faster, less precise |
 | `ADMIN_TOKEN` | empty | Enables the admin endpoints |

@@ -59,6 +59,7 @@ from src.retrieval.manager import IndexManager
 from src.retrieval.rerank import build_reranker
 from src.sync.pipeline import SyncAlreadyRunningError, SyncPipeline
 from src.sync.scheduler import SyncScheduler
+from src.sync.snapshot import seed_if_empty
 
 logger = logging.getLogger(__name__)
 
@@ -163,6 +164,7 @@ class Services:
                     lambda: self.run_sync("scheduler"),
                     self.settings.sync_interval_hours,
                     run_on_startup=self.settings.sync_on_startup,
+                    prepare=lambda: seed_if_empty(self.db, self.settings),
                 )
                 self.scheduler.start()
 

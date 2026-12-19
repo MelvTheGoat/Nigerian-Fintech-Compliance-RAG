@@ -1,12 +1,18 @@
 name: Regulator sync
 
-# A second, independent updater. Every six hours GitHub runs the same sync the
-# API's built-in scheduler runs, against the production database, so the
-# corpus stays current even when the API server is stopped or asleep.
+# Keeps the library current with no server and no setup.
 #
-# Set the repository secret DATABASE_URL (a PostgreSQL URL reachable from the
-# internet) to enable it. Without the secret the job does nothing. Two
-# updaters never collide: a run that finds another one in progress exits.
+# Every six hours GitHub runs the same update the API's built-in scheduler runs
+# and publishes the result as a ready-built library: the release "library",
+# file library.sqlite.gz. New servers load it on first boot (SEED_URL), so they
+# can answer questions within minutes instead of building for hours.
+#
+# Optional: set the repository secret DATABASE_URL (a PostgreSQL URL reachable
+# from the internet) to update a production database directly as well. Without
+# it, the job starts from the last published library and updates that.
+#
+# A job is limited in time. If the first full build does not finish, what was
+# done is published anyway and the next run continues from there.
 
 on:
   schedule:
@@ -18,6 +24,9 @@ on:
         required: false
         default: ""
 
+permissions:
+  contents: write  # to publish the library release
+
 concurrency:
   group: regulator-sync
   cancel-in-progress: false
@@ -25,57 +34,71 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 330
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       KEEP_RAW_FILES: "0"
       MODEL_CACHE_DIR: .cache/models
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Check configuration
-        id: config
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "DATABASE_URL secret is not set; nothing to do."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/checkout@v4
-        if: steps.config.outputs.enabled == 'true'
 
       - uses: actions/setup-python@v5
-        if: steps.config.outputs.enabled == 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
       - name: Install OCR and dependencies
-        if: steps.config.outputs.enabled == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
           pip install -r requirements.txt
 
       - name: Cache models
-        if: steps.config.outputs.enabled == 'true'
         uses: actions/cache@v4
         with:
           path: .cache/models
           key: models-${{ hashFiles('requirements.txt') }}
 
+      - name: Start from the last published library
+        id: seed
+        if: env.DATABASE_URL == ''
+        run: |
+          if gh release view library >/dev/null 2>&1; then
+            # A library exists: it must load, or this run would publish a
+            # partial rebuild over it.
+            gh release download library --pattern 'library.sqlite.gz*' --dir seed
+            python -m src.cli seed --from seed/library.sqlite.gz
+          else
+            echo "No library published yet: building it from the regulators' websites."
+          fi
+
       - name: Sync
-        if: steps.config.outputs.enabled == 'true'
         env:
           SOURCE: ${{ github.event.inputs.source }}
         run: |
           case "$SOURCE" in
-            "") python -m src.cli sync --trigger github-actions ;;
-            cbn|ndpc) python -m src.cli sync --trigger github-actions --source "$SOURCE" ;;
+            "") args="" ;;
+            cbn|ndpc) args="--source $SOURCE" ;;
             *) echo "source must be cbn, ndpc or empty"; exit 1 ;;
           esac
+          # Stop in time to publish what was done; the next run continues.
+          status=0
+          timeout --signal=INT 270m python -m src.cli sync --trigger github-actions $args || status=$?
+          if [ "$status" -eq 124 ]; then
+            echo "Time limit reached; publishing progress so the next run continues."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
 
-      - name: Summary
-        if: always() && steps.config.outputs.enabled == 'true'
-        run: python -m src.cli stats >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the library
+        if: always() && steps.seed.outcome != 'failure'
+        run: |
+          python -m src.cli stats >> "$GITHUB_STEP_SUMMARY"
+          python -m src.cli snapshot library.sqlite.gz
+          if ! gh release view library >/dev/null 2>&1; then
+            gh release create library --title "Library" --latest=false \
+              --notes "Ready-built library of CBN and NDPC documents, refreshed automatically every six hours. New servers load it on first boot."
+          fi
+          gh release upload library library.sqlite.gz library.sqlite.gz.sha256 --clobber
