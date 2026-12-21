@@ -689,8 +689,16 @@ class SyncPipeline:
                 ):
                     reusable[(section, text)] = (vector, embedder_id)
 
-            session.execute(delete(ChunkRow).where(ChunkRow.document_id == doc.id))
             chunks = processed["chunks"]
+            old_text = session.scalars(
+                select(ChunkRow.text)
+                .where(ChunkRow.document_id == doc.id)
+                .order_by(ChunkRow.ordinal)
+            ).all()
+            # Web pages are never byte-identical twice (tokens, counters), so
+            # a new file is only news if it reads differently.
+            same_text = had_content and list(old_text) == [chunk["text"] for chunk in chunks]
+            session.execute(delete(ChunkRow).where(ChunkRow.document_id == doc.id))
             rows = []
             for chunk in chunks:
                 section = chunk["section"][:500]
@@ -735,6 +743,8 @@ class SyncPipeline:
             elif item.reason == "reprocess" and same_content:
                 # Our extraction improved; the regulator's document did not change.
                 stats.reprocessed += 1
+            elif same_text:
+                stats.unchanged += 1
             elif had_content:
                 doc.revision = (doc.revision or 0) + 1
                 stats.updated += 1

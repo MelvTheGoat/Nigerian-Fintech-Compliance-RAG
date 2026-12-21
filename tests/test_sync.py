@@ -84,6 +84,21 @@ def test_changed_document_is_reindexed(
     assert ("updated", doc.id) in _events(synced_db)
 
 
+def test_new_file_with_the_same_words_is_not_an_update(
+    synced_db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> None:
+    news = next(d for d in regulator.listing if d.media_type == "html")
+    with synced_db.session() as session:
+        session.execute(update(Document).where(Document.url == news.url).values(version_hint="v1"))
+    news.version_hint = "v2"
+    news.inline_content = f"<!-- token 8f3a -->{news.inline_content}"
+    summary = make_pipeline(synced_db, settings, regulator, embedder).run(trigger="test")
+    assert summary["stats"]["updated"] == 0
+    assert summary["stats"]["unchanged"] == 1
+    assert summary["stats"]["chunks_embedded"] == 0
+    assert [k for k, _ in _events(synced_db)].count("updated") == 0
+
+
 def test_removed_listing_is_delisted_not_deleted(
     synced_db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
 ) -> None:
