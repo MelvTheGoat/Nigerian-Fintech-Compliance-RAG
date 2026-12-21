@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 #: should reach documents already in the corpus. The next sync re-processes
 #: every document stamped with an older version (from the stored copy when
 #: one is kept), reusing the vectors of passages whose text did not change.
-EXTRACTOR_VERSION = 2
+EXTRACTOR_VERSION = 3
 
 # Each worker process OCRs one page at a time; letting Tesseract spawn its own
 # thread pool on top of that oversubscribes the CPU.

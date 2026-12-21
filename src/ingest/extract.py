@@ -202,6 +202,113 @@ def strip_running_lines(pages: list[str], min_pages: int = 4, share: float = 0.5
     ]
 
 
+@dataclass
+class _Line:
+    """One line of a page's text layer and where it sits on the page."""
+
+    text: str
+    left: float
+    bottom: float
+    right: float
+    top: float
+
+
+#: A label set in the margin beside its text: "3.6", "Section 3".
+_CLAUSE_NUMBER = re.compile(r"^\d{1,2}(?:\.\d{1,2}){1,3}\.?$")
+_PART_LABEL = re.compile(r"^(Section|Part|Chapter|Article)\s*(\d{1,3}|[IVXLC]{1,6})$", re.I)
+#: Furthest a margin label sits from the text it belongs to, in points.
+_LABEL_GAP = 90.0
+
+
+def _page_lines(textpage: object, text: str) -> list[_Line]:
+    """The lines of ``text`` with their positions, or ``[]`` if they do not match up."""
+    import pypdfium2.raw as raw
+
+    lines: list[_Line] = []
+    current = _Line("", 0, 0, 0, 0)
+    for index in range(textpage.count_chars()):  # type: ignore[attr-defined]
+        char = chr(raw.FPDFText_GetUnicode(textpage, index))
+        if char == "\r":
+            continue
+        if char == "\n":
+            lines.append(current)
+            current = _Line("", 0, 0, 0, 0)
+            continue
+        if not char.isspace():
+            left, bottom, right, top = textpage.get_charbox(index)  # type: ignore[attr-defined]
+            if not current.text.strip():
+                current.left, current.bottom, current.right, current.top = left, bottom, right, top
+            else:
+                current.left = min(current.left, left)
+                current.bottom = min(current.bottom, bottom)
+                current.right = max(current.right, right)
+                current.top = max(current.top, top)
+        current.text += char
+    lines.append(current)
+    readings = text.replace("\r", "").split("\n")
+    if len(readings) != len(lines):
+        return []
+    for line, reading in zip(lines, readings, strict=True):
+        line.text = reading
+    return lines
+
+
+def place_margin_labels(lines: list[_Line]) -> list[str]:
+    """Put clause numbers set in the margin back in front of their clause.
+
+    Some CBN regulations are typeset so that the file stores each clause's text
+    first and its number afterwards. Read in that order, every clause appears
+    to carry the number of the one before it. The position on the page is
+    unambiguous: a number belongs to the text that starts on the same line.
+    """
+    label_for: dict[int, int] = {}  # first line of a clause -> its label
+    for index, line in enumerate(lines):
+        label = line.text.strip()
+        if not (_CLAUSE_NUMBER.match(label) or _PART_LABEL.match(label)):
+            continue
+        middle = (line.bottom + line.top) / 2
+        same_row = [
+            (other.left, i)
+            for i, other in enumerate(lines)
+            if i != index and other.text.strip() and other.bottom <= middle <= other.top
+        ]
+        if not same_row or min(same_row)[0] < line.left:
+            continue  # nothing beside it, or it is a cell inside a table row
+        left, target = min(same_row)
+        if index < target:
+            continue  # already ahead of its text
+        words = lines[target].text
+        is_text = sum(ch.isalpha() for ch in words) >= 0.6 * len(words.replace(" ", ""))
+        if is_text and 0 <= left - line.right <= _LABEL_GAP and target not in label_for:
+            label_for[target] = index
+
+    moved = set(label_for.values())
+    placed: list[str] = []
+    for index, line in enumerate(lines):
+        if index in moved:
+            continue
+        if index in label_for:
+            label = lines[label_for[index]].text.strip()
+            part = _PART_LABEL.match(label)
+            if part:
+                placed.append(f"{part.group(1)} {part.group(2)} {line.text.strip()}")
+                continue
+            placed.append(label)
+        placed.append(line.text)
+    return placed
+
+
+def _read_page(textpage: object) -> str:
+    """The text of one page, in reading order."""
+    text = str(textpage.get_text_range() or "")  # type: ignore[attr-defined]
+    labels = (line.strip() for line in text.splitlines())
+    if any(_CLAUSE_NUMBER.match(line) or _PART_LABEL.match(line) for line in labels):
+        lines = _page_lines(textpage, text)
+        if lines:
+            return "\n".join(place_margin_labels(lines))
+    return text
+
+
 def _ocr_available() -> bool:
     return shutil.which("tesseract") is not None
 
@@ -245,7 +352,7 @@ def extract_pdf(path: Path, ocr: bool = True, ocr_max_pages: int = 150) -> Extra
             page = pdf[index]
             try:
                 textpage = page.get_textpage()
-                raw = textpage.get_text_range() or ""
+                raw = _read_page(textpage)
                 textpage.close()
             except Exception as exc:  # pragma: no cover - depends on the PDF
                 logger.debug("page %d of %s failed: %s", index + 1, path.name, exc)

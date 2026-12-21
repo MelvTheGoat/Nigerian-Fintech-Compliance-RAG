@@ -27,6 +27,45 @@ def test_pdf_round_trip_keeps_pages(tmp_path: Path) -> None:
     assert extracted.method == "text"
 
 
+def _margin_numbered_pdf(path: Path, numbers_first: bool) -> None:
+    """Clauses with their numbers in the margin, stored before or after the text."""
+    from fpdf import FPDF
+
+    clauses = [
+        ("Section 3", ["Designation of Tokens"]),
+        ("3.1", ["The Bank may designate a virtual asset by written notice to the", "issuer."]),
+        ("3.2", ["A stablecoin shall be designated as systemic where:", "a) its supply is large."]),
+        ("3.3", ["Issuers shall publish a list of 4.5 million holders", "2.5", "each year."]),
+    ]
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=11)
+    y = 20.0
+    for number, lines in clauses:
+        label = (15.0, y, number)
+        body = [(40.0, y + 6 * i, line) for i, line in enumerate(lines)]
+        for x, line_y, text in [label, *body] if numbers_first else [*body, label]:
+            pdf.text(x, line_y, text)
+        y += 6 * len(lines) + 8
+    pdf.output(str(path))
+
+
+def test_margin_numbers_are_read_with_their_own_clause(tmp_path: Path) -> None:
+    readings = []
+    for numbers_first in (True, False):
+        path = tmp_path / f"{numbers_first}.pdf"
+        _margin_numbered_pdf(path, numbers_first)
+        readings.append(extract_pdf(path, ocr=False).pages)
+    sections = {s.number: s.text for s in split_into_sections(readings[1], min_body_chars=1)}
+    assert "written notice" in sections["3.1"]
+    assert "systemic where" in sections["3.2"] and "supply is large" in sections["3.2"]
+    assert "publish a list" in sections["3.3"]
+    assert "Section 3 Designation of Tokens" in readings[1][0]
+    # Stored in the right order already: the clause numbers stay where they are.
+    assert readings[0][0].index("3.1") < readings[0][0].index("The Bank may")
+    assert readings[0][0].index("3.2") < readings[0][0].index("A stablecoin")
+
+
 def test_sections_follow_headings_and_pages() -> None:
     pages = [
         "PART I - PRELIMINARY\n1. Objectives\n" + "The objectives are set out here. " * 8,
