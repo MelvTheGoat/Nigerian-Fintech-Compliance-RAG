@@ -126,7 +126,9 @@ class AnswerEngine:
         started = time.perf_counter()
         search_query = self.condense(question, history)
         condensed = time.perf_counter()
-        passages = self.index.search(search_query, top_k=top_k, filters=filters)
+        passages = self.index.search(
+            search_query, top_k=top_k, filters=filters, complete_clauses=True
+        )
         searched = time.perf_counter()
         return PreparedQuestion(
             question=question,
@@ -180,14 +182,20 @@ class AnswerEngine:
         Provider failures are captured in :attr:`GeneratedAnswer.error` rather
         than raised, so the caller can still show the retrieved sources.
         """
-        prepared = self.prepare(question, history=history, filters=filters, top_k=top_k)
+        return self.complete(self.prepare(question, history=history, filters=filters, top_k=top_k))
+
+    def complete(self, prepared: PreparedQuestion) -> GeneratedAnswer:
+        """Generate and screen the answer to an already prepared question.
+
+        Provider failures are captured in :attr:`GeneratedAnswer.error`.
+        """
         started = time.perf_counter()
         try:
             raw = "".join(self.stream(prepared))
         except ProviderError as exc:
             logger.warning("generation failed: %s", exc)
             return GeneratedAnswer(
-                question=question,
+                question=prepared.question,
                 text="",
                 search_query=prepared.search_query,
                 passages=prepared.passages,

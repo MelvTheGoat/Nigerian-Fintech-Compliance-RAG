@@ -23,7 +23,7 @@ import dataclasses
 import json
 import statistics
 import sys
-import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.api.main import Services  # noqa: E402
 from src.config import get_settings  # noqa: E402
+from src.generation.answer import PreparedQuestion  # noqa: E402
 from src.retrieval.index import RetrievedPassage  # noqa: E402
 
 GOLDEN = Path(__file__).with_name("golden_set.yaml")
@@ -63,6 +64,7 @@ class QuestionResult:
     search_ms: float = 0.0
     top_titles: list[str] = field(default_factory=list)
     answer: str = ""
+    answer_ms: float = 0.0
     answer_facts_found: list[bool] = field(default_factory=list)
     refused: bool | None = None
     invalid_citations: list[str] = field(default_factory=list)
@@ -80,22 +82,31 @@ def load_golden(path: Path = GOLDEN) -> list[dict[str, Any]]:
 
 
 def evaluate(
-    questions: list[dict[str, Any]], services: Services, generate: bool = False
+    questions: list[dict[str, Any]],
+    services: Services,
+    generate: bool = False,
+    workers: int = 4,
 ) -> dict[str, Any]:
-    """Run every question against ``services`` and aggregate the metrics."""
+    """Run every question against ``services`` and aggregate the metrics.
+
+    Searches run one at a time, so their timings mean something; answers are
+    then written ``workers`` at a time.
+    """
     settings = services.settings
     index = services.index
     index.reload(force=True)
     _ = index.reranker  # load the models before timing
     index.search("warm up")
-    engine = services.engine if generate else None
+    engine = services.engine
 
     results: list[QuestionResult] = []
+    prepared: list[PreparedQuestion] = []
     for q in questions:
         result = QuestionResult(id=q["id"], type=q["type"], question=q["question"])
-        started = time.perf_counter()
-        passages = index.search(q["question"], top_k=max(CUTOFFS))
-        result.search_ms = round((time.perf_counter() - started) * 1000, 1)
+        # The passages the assistant would be given, not a separate search.
+        prepared.append(engine.prepare(q["question"], top_k=max(CUTOFFS)))
+        passages = prepared[-1].passages
+        result.search_ms = prepared[-1].timings["search_ms"]
         result.top_titles = [p.chunk.title for p in passages[:3]]
         if q["type"] == "in_scope":
             for rank, passage in enumerate(passages, start=1):
@@ -104,20 +115,24 @@ def evaluate(
                     break
             context = "\n".join(p.chunk.text for p in passages)
             result.evidence_found = [_contains(context, f) for f in q["expect_facts"]]
-        if engine is not None:
-            answer = engine.answer(q["question"])
-            result.answer = answer.text
-            result.error = answer.error
-            result.refused = answer.is_refusal
-            result.invalid_citations = answer.verdict.invalid_citations if answer.verdict else []
-            if q["type"] == "in_scope":
-                result.answer_facts_found = [_contains(answer.text, f) for f in q["expect_facts"]]
         results.append(result)
         print(
             f"{result.id:38s} rank={result.first_relevant_rank} "
             f"evidence={result.evidence_found} {result.search_ms:.0f}ms",
             flush=True,
         )
+
+    if generate:
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            answers = list(pool.map(engine.complete, prepared))
+        for q, result, answer in zip(questions, results, answers, strict=True):
+            result.answer = answer.text
+            result.error = answer.error
+            result.refused = answer.is_refusal
+            result.answer_ms = answer.meta.get("generate_ms", 0.0)
+            result.invalid_citations = answer.verdict.invalid_citations if answer.verdict else []
+            if q["type"] == "in_scope":
+                result.answer_facts_found = [_contains(answer.text, f) for f in q["expect_facts"]]
 
     in_scope = [r for r in results if r.type == "in_scope"]
     ranks = [r.first_relevant_rank for r in in_scope]
@@ -136,9 +151,10 @@ def evaluate(
         "search_ms_p50": round(statistics.median(r.search_ms for r in results), 1),
         "search_ms_max": round(max(r.search_ms for r in results), 1),
     }
-    if engine is not None:
+    if generate:
         answered = [r for r in in_scope if not r.error]
         out_scope = [r for r in results if r.type == "out_of_scope"]
+        times = [r.answer_ms for r in results if not r.error]
         summary.update(
             {
                 "provider": f"{engine.provider.name}/{engine.provider.model}",
@@ -151,9 +167,24 @@ def evaluate(
                 "false_refusals": sum(1 for r in answered if r.refused),
                 "correct_refusals": f"{sum(1 for r in out_scope if r.refused)}/{len(out_scope)}",
                 "answers_with_invalid_citations": sum(1 for r in results if r.invalid_citations),
+                "answers_failed": sum(1 for r in results if r.error),
+                "answer_ms_p50": round(statistics.median(times), 1) if times else None,
             }
         )
     return {"summary": summary, "results": [dataclasses.asdict(r) for r in results]}
+
+
+def _answer_grade(result: dict[str, Any]) -> str:
+    """One word on the written answer, for the results table."""
+    if result["refused"] is None:
+        return "not run"
+    if result["error"]:
+        return "failed"
+    if result["type"] == "out_of_scope":
+        return "declined" if result["refused"] else "should have declined"
+    if result["refused"]:
+        return "wrongly declined"
+    return "all facts" if all(result["answer_facts_found"]) else "facts missing"
 
 
 def to_markdown(report: dict[str, Any]) -> str:
@@ -174,8 +205,8 @@ def to_markdown(report: dict[str, Any]) -> str:
         lines.append(f"| {key} | {value} |")
     lines += [
         "",
-        "| Question | Type | First relevant rank | Evidence found | Search ms |",
-        "|---|---|---|---|---|",
+        "| Question | Type | First relevant rank | Evidence found | Search ms | Answer |",
+        "|---|---|---|---|---|---|",
     ]
     for r in report["results"]:
         evidence = "n/a"
@@ -183,7 +214,7 @@ def to_markdown(report: dict[str, Any]) -> str:
             evidence = "yes" if all(r["evidence_found"]) else "no"
         lines.append(
             f"| {r['id']} | {r['type']} | {r['first_relevant_rank'] or '-'} | {evidence} "
-            f"| {r['search_ms']:.0f} |"
+            f"| {r['search_ms']:.0f} | {_answer_grade(r)} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -192,6 +223,9 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--generate", action="store_true", help="also generate answers")
+    parser.add_argument(
+        "--workers", type=int, default=4, help="answers written at once (1 for a tight quota)"
+    )
     parser.add_argument("--no-rerank", action="store_true", help="disable the cross-encoder")
     parser.add_argument("--json", type=Path, help="write the full report as JSON")
     parser.add_argument("--markdown", type=Path, help="write a Markdown summary")
@@ -200,7 +234,12 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     if args.no_rerank:
         settings = dataclasses.replace(settings, enable_reranker=False)
-    report = evaluate(load_golden(), Services.from_settings(settings), generate=args.generate)
+    report = evaluate(
+        load_golden(),
+        Services.from_settings(settings),
+        generate=args.generate,
+        workers=args.workers,
+    )
     print(json.dumps(report["summary"], indent=2))
     if args.json:
         args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

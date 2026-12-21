@@ -40,7 +40,7 @@ questions:
     question: When must a data controller of major importance file its compliance audit returns, and when is the first audit due?
     type: in_scope
     expect_docs: ["General Application and Implementation Directive"]
-    expect_facts: ["31st of March|31 March", "fifteen (15) months|15 months"]
+    expect_facts: ["31st of March|31st March|31 March", "fifteen (15) months|15 months"]
     source: GAID 2025 Article 7(b)-(c)
 
   - id: ndpc-registration-major-importance
@@ -98,7 +98,7 @@ questions:
     question: Which API categories must be covered in open banking API performance reports?
     type: in_scope
     expect_docs: ["Open Banking"]
-    expect_facts: ["Registration", "MetaData|Metadata|Meta Data", "Transact"]
+    expect_facts: ["Registration", "MetaData|Metadata|Meta Data|Meta-Data", "Transact"]
     source: Operational Guidelines for Open Banking (2023) s.8.8.1, p.19
 
   - id: psb-minimum-capital

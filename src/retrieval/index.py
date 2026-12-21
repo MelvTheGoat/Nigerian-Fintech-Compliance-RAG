@@ -10,8 +10,9 @@ The database is the source of truth; this is a read-optimised copy of it:
 A search fuses the two candidate lists with Reciprocal Rank Fusion, removes
 duplicate passages (the CBN often posts one circular under several links),
 lets a cross-encoder put the shortlist in order, demotes superseded documents
-and exposure drafts, and caps how many passages one document may contribute so
-an answer can draw on several instruments.
+and exposure drafts, and limits how many passages one document may contribute
+while others have something to offer, so an answer can draw on several
+instruments.
 
 At roughly 60,000 passages the whole index is a few hundred megabytes and a
 search takes tens of milliseconds before reranking; the cross-encoder
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -48,6 +50,13 @@ logger = logging.getLogger(__name__)
 STATUS_PENALTY = {"superseded": 2.0, "exposure_draft": 1.0, "delisted": 0.5}
 #: The same penalties as multipliers, for fused scores when no reranker runs.
 STATUS_FACTOR = {"superseded": 0.75, "exposure_draft": 0.85, "delisted": 0.95}
+
+#: A passage ending like this was cut in the middle of a list or a sentence
+#: whose substance is in the next one.
+_UNFINISHED_CLAUSE = re.compile(r"(?::|;(?:\s*(?:and|or))?)\s*$", re.IGNORECASE)
+#: Passages followed on from one result, and added to one search in total.
+_MAX_CONTINUATION_HOPS = 2
+_MAX_CONTINUATIONS = 4
 
 
 @dataclass(frozen=True)
@@ -364,13 +373,6 @@ class CorpusIndex:
             ordinal=int(self.ordinals[i]),
         )
 
-    def neighbours(self, i: int, before: int = 1, after: int = 1) -> list[int]:
-        """Passages adjacent to ``i`` in the same document, in order."""
-        doc = self.doc_index[i]
-        lo = max(0, i - before)
-        hi = min(len(self.texts), i + after + 1)
-        return [j for j in range(lo, hi) if self.doc_index[j] == doc]
-
     # ---------------------------------------------------------------- search
     def _mask(self, filters: SearchFilters | None) -> np.ndarray | None:
         if filters is None or filters.is_empty():
@@ -445,6 +447,7 @@ class CorpusIndex:
         rerank_candidates: int = 30,
         rrf_k: int = 60,
         max_per_document: int = 3,
+        complete_clauses: bool = False,
     ) -> list[RetrievedPassage]:
         """Find the passages that best answer ``query``.
 
@@ -458,7 +461,10 @@ class CorpusIndex:
             reranker: Cross-encoder for the final ordering, if any.
             rerank_candidates: How many fused candidates the reranker sees.
             rrf_k: Rank-fusion damping constant.
-            max_per_document: Cap on passages from one document (0 = no cap).
+            max_per_document: Passages one document may take while others still
+                have something to offer (0 = no limit).
+            complete_clauses: Also return the passage that follows one ending
+                mid-clause ("... where:"), in addition to ``top_k``.
 
         Returns:
             Results, best first.
@@ -521,23 +527,62 @@ class CorpusIndex:
                 results.append((idx, fused_score * STATUS_FACTOR.get(status, 1.0), None))
         results.sort(key=lambda r: -r[1])
 
-        final: list[RetrievedPassage] = []
+        # Spread the results over several documents, but when the rest have
+        # nothing to offer let one regulation fill the slots left over.
+        within_cap: list[tuple[int, float, float | None]] = []
+        over_cap: list[tuple[int, float, float | None]] = []
         taken: dict[int, int] = {}
-        for idx, final_score, model_score in results:
-            doc = int(self.doc_index[idx])
+        for result in results:
+            doc = int(self.doc_index[result[0]])
             if max_per_document and taken.get(doc, 0) >= max_per_document:
+                over_cap.append(result)
                 continue
             taken[doc] = taken.get(doc, 0) + 1
-            final.append(
-                RetrievedPassage(
-                    chunk=self.chunk(idx),
-                    score=float(final_score),
-                    document=self.documents[doc],
-                    dense_rank=dense_rank.get(idx),
-                    sparse_rank=sparse_rank.get(idx),
-                    rerank_score=model_score,
-                )
+            within_cap.append(result)
+        selected = (within_cap + over_cap)[:top_k]
+        selected.sort(key=lambda r: -r[1])
+        if complete_clauses:
+            selected = self._with_continuations(selected)
+
+        return [
+            RetrievedPassage(
+                chunk=self.chunk(idx),
+                score=float(final_score),
+                document=self.documents[self.doc_index[idx]],
+                dense_rank=dense_rank.get(idx),
+                sparse_rank=sparse_rank.get(idx),
+                rerank_score=model_score,
             )
-            if len(final) >= top_k:
-                break
-        return final
+            for idx, final_score, model_score in selected
+        ]
+
+    def _with_continuations(
+        self, selected: list[tuple[int, float, float | None]]
+    ) -> list[tuple[int, float, float | None]]:
+        """Follow each passage that stops mid-clause with the text it leads into.
+
+        "A stablecoin shall be designated as systemic where:" is a perfect match
+        for the question and useless without the list on the next page, which on
+        its own mentions neither word and so is rarely found by searching.
+        """
+        present = {idx for idx, _, _ in selected}
+        completed: list[tuple[int, float, float | None]] = []
+        added = 0
+        for idx, score, model_score in selected:
+            completed.append((idx, score, model_score))
+            current = idx
+            for _hop in range(_MAX_CONTINUATION_HOPS):
+                following = current + 1
+                if (
+                    added >= _MAX_CONTINUATIONS
+                    or following >= len(self.texts)
+                    or self.doc_index[following] != self.doc_index[idx]
+                    or following in present
+                    or not _UNFINISHED_CLAUSE.search(self.texts[current])
+                ):
+                    break
+                completed.append((following, score, None))
+                present.add(following)
+                added += 1
+                current = following
+        return completed

@@ -153,6 +153,7 @@ class IndexManager:
         top_k: int | None = None,
         filters: SearchFilters | None = None,
         rerank: bool = True,
+        complete_clauses: bool = False,
     ) -> list[RetrievedPassage]:
         """Search the current index with the configured models and settings."""
         s = self.settings
@@ -166,4 +167,5 @@ class IndexManager:
             rerank_candidates=s.rerank_candidates,
             rrf_k=s.rrf_k,
             max_per_document=s.max_chunks_per_document,
+            complete_clauses=complete_clauses,
         )

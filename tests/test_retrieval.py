@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from datetime import date
 
+import numpy as np
 from sqlalchemy import update
 
 from src.config import Settings
 from src.db.models import Document
 from src.retrieval.embedder import HashingEmbedder
 from src.retrieval.fusion import reciprocal_rank_fusion
-from src.retrieval.index import SearchFilters
+from src.retrieval.index import CorpusIndex, DocumentInfo, RetrievedPassage, SearchFilters
 from src.retrieval.manager import IndexManager
 from src.retrieval.text import tokenize
 
@@ -75,15 +76,98 @@ def test_filters_restrict_issuer_status_and_dates(index_manager: IndexManager) -
     assert recent and all(r.chunk.published_date >= "2020-01-01" for r in recent)
 
 
-def test_per_document_cap(index_manager: IndexManager, settings: Settings) -> None:
-    results = index_manager.index.search(
-        "account data breach tier deposit commission",
-        index_manager.embedder,
-        top_k=20,
-        max_per_document=1,
+def _index_of(*documents: list[str]) -> CorpusIndex:
+    """A keyword-only index over the given documents' passages."""
+    infos = [
+        DocumentInfo(
+            id=f"doc{n}",
+            source="cbn",
+            issuer="CBN",
+            title=f"Regulations {n}",
+            url=f"https://example.test/{n}.pdf",
+            reference="",
+            category="",
+            doc_type="regulation",
+            published_date=None,
+            status="in_force",
+            status_note="",
+            listed=True,
+            n_chunks=len(texts),
+        )
+        for n, texts in enumerate(documents)
+    ]
+    texts = [text for document in documents for text in document]
+    owner = [n for n, document in enumerate(documents) for _ in document]
+    ordinals = [i for document in documents for i in range(len(document))]
+    size = len(texts)
+    return CorpusIndex(
+        version=1,
+        embedder_id="none",
+        documents=infos,
+        chunk_ids=[f"doc{n}::{i:04d}" for n, i in zip(owner, ordinals, strict=True)],
+        doc_index=np.array(owner, dtype=np.int32),
+        ordinals=np.array(ordinals, dtype=np.int32),
+        sections=[""] * size,
+        section_numbers=[""] * size,
+        page_starts=np.array([i + 1 for i in ordinals], dtype=np.int32),
+        page_ends=np.array([i + 1 for i in ordinals], dtype=np.int32),
+        texts=texts,
+        vectors=np.zeros((size, 0), dtype=np.float32),
+        has_vector=np.zeros(size, dtype=bool),
     )
-    doc_ids = [r.chunk.doc_id for r in results]
-    assert len(doc_ids) == len(set(doc_ids))
+
+
+def _ids(results: list[RetrievedPassage]) -> list[str]:
+    return [r.chunk.chunk_id for r in results]
+
+
+def test_one_document_does_not_crowd_out_others() -> None:
+    index = _index_of(
+        [f"Stablecoin reserve rule number {word}." for word in ("one", "two", "three", "four")],
+        ["A circular that mentions a stablecoin reserve once, among many other matters."],
+    )
+    results = index.search("stablecoin reserve rule", None, top_k=3, max_per_document=2)
+    assert len(results) == 3
+    assert [r.chunk.doc_id for r in results].count("doc0") == 2
+    assert "doc1::0000" in _ids(results)
+
+
+def test_unused_slots_go_to_the_document_that_has_the_answer() -> None:
+    index = _index_of(
+        [f"Stablecoin reserve rule number {word}." for word in ("one", "two", "three", "four")],
+        ["Agents must display their fees."],
+    )
+    results = index.search("stablecoin reserve rule", None, top_k=4, max_per_document=2)
+    assert sorted(_ids(results)) == [f"doc0::{i:04d}" for i in range(4)]
+    scores = [r.score for r in results]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_a_clause_cut_before_its_list_is_completed() -> None:
+    index = _index_of(
+        [
+            "Licence categories are set out in Section 6.",
+            "A stablecoin shall be designated as systemic where:",
+            "a) its circulating supply exceeds N500 billion; or",
+            "b) more than five million persons hold it.",
+            "Issuers shall publish their fees.",
+        ],
+        ["a) an unrelated list in the next document."],
+    )
+    query = "when is a stablecoin designated systemic"
+    assert _ids(index.search(query, None, top_k=1)) == ["doc0::0001"]
+    completed = index.search(query, None, top_k=1, complete_clauses=True)
+    assert _ids(completed) == ["doc0::0001", "doc0::0002", "doc0::0003"]
+    assert completed[1].chunk.page_start == 3  # cited to its own page
+
+
+def test_continuation_stays_inside_the_document_and_is_not_repeated() -> None:
+    index = _index_of(
+        ["Stablecoin issuers shall comply with the following:"],
+        ["Stablecoin issuers shall keep:", "a) stablecoin reserves for all issuers."],
+    )
+    results = index.search("stablecoin issuers", None, top_k=5, complete_clauses=True)
+    assert sorted(_ids(results)) == ["doc0::0000", "doc1::0000", "doc1::0001"]
 
 
 def test_keyword_only_search_works_without_vectors(index_manager: IndexManager) -> None:
