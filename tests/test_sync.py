@@ -99,6 +99,21 @@ def test_new_file_with_the_same_words_is_not_an_update(
     assert [k for k, _ in _events(synced_db)].count("updated") == 0
 
 
+def test_one_file_under_several_links_is_read_for_each(
+    db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
+) -> None:
+    settings = dataclasses.replace(settings, keep_raw_files=False, sync_workers=1)
+    original = regulator.listing[1]
+    for n in range(8):
+        url = f"{BASE}/copy-{n}.pdf"
+        regulator.files[url] = regulator.files[original.url]
+        regulator.listing.append(dataclasses.replace(original, url=url, title=f"Copy {n}"))
+    stats = make_pipeline(db, settings, regulator, embedder).run(trigger="test")["stats"]
+    assert stats["failed"] == 0
+    assert stats["added"] == len(regulator.listing)
+    assert not [p for p in settings.raw_dir.rglob("*") if p.is_file()]  # nothing left behind
+
+
 def test_removed_listing_is_delisted_not_deleted(
     synced_db: Database, settings: Settings, regulator: FakeRegulator, embedder: HashingEmbedder
 ) -> None:

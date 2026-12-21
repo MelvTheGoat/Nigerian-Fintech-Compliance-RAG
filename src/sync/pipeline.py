@@ -604,6 +604,8 @@ class SyncPipeline:
                         except Exception as exc:  # worker crashed
                             processed = {"ok": False, "error": f"worker crashed: {exc}"}
                         self._after_process(item, path, result, processed, stats, run_id)
+                        if not self.settings.keep_raw_files:
+                            path.unlink(missing_ok=True)
                         completed += 1
                         if completed % 25 == 0:
                             logger.info("processed %d/%d documents", completed, len(work))
@@ -639,6 +641,10 @@ class SyncPipeline:
                 stats.unchanged += 1
                 return None
             suffix = ".html" if item.media_type == "html" else ".pdf"
+            if not self.settings.keep_raw_files:
+                # One file per document: the same circular is often listed under
+                # two links, and each copy is deleted as soon as it is read.
+                suffix = f"-{sha256_hex(doc.id.encode())[:12]}{suffix}"
             path = store_raw(self.settings.raw_dir, result.content, result.sha256, suffix)
             meta = {
                 "doc_id": doc.id,
@@ -753,9 +759,6 @@ class SyncPipeline:
                 doc.revision = (doc.revision or 0) + 1
                 stats.added += 1
                 self._event(session, "added", doc, run_id, f"{len(chunks)} passages indexed")
-
-        if not self.settings.keep_raw_files:
-            path.unlink(missing_ok=True)
 
     # ---------------------------------------------------------------- embed
     def _get_embedder(self) -> Embedder:

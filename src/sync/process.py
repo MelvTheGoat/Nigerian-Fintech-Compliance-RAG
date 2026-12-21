@@ -67,4 +67,6 @@ def process_file(
         }
     except Exception as exc:  # one bad file must never stop a sync
         logger.warning("processing %s failed: %s", path, exc)
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        # Shown in the update history: name the file, not where the server keeps it.
+        reason = str(exc).replace(str(path), Path(path).name)
+        return {"ok": False, "error": f"{type(exc).__name__}: {reason}"}
