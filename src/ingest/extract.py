@@ -157,11 +157,19 @@ def drop_garbled_lines(text: str, min_chars: int = 20) -> str:
     return "\n".join(kept)
 
 
+#: PDFium's mark for a hyphen at the end of a line.
+BROKEN_WORD = "\ufffe"
+
+
 def clean_page_text(text: str) -> str:
-    """Normalise whitespace, repair hyphenation and drop page furniture."""
-    text = text.replace("\r", "\n").replace("\u00ad", "").replace("\ufffe", "")
+    """Normalise whitespace and drop page furniture.
+
+    A word broken at a line end keeps a :data:`BROKEN_WORD` mark at the break;
+    :func:`join_broken_words` settles it once the whole document is known.
+    """
+    text = text.replace("\r", "\n").replace("\u00ad", "")
     text = re.sub(r"[\u2028\u2029\x0c]", "\n", text)
-    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+    text = re.sub(r"(\w)-\n(\w)", rf"\1{BROKEN_WORD}\2", text)
     lines = [line.rstrip() for line in text.splitlines()]
     kept = [line for line in lines if not _is_noise(line)]
     cleaned = "\n".join(kept)
@@ -170,6 +178,42 @@ def clean_page_text(text: str) -> str:
     # PDF line wraps often come out as blank-line gaps mid-sentence.
     cleaned = re.sub(r"(?<=[a-z,;(])\n\n(?=[a-z(])", "\n", cleaned)
     return cleaned.strip()
+
+
+_BROKEN = re.compile(rf"(\w*){BROKEN_WORD}(\w*)")
+#: Prefixes the regulators write with a hyphen: "non-bank", "sub-sector".
+_HYPHENATED_PREFIXES = {"anti", "cross", "e", "inter", "intra", "multi", "non", "post", "pre"}
+_HYPHENATED_PREFIXES |= {"re", "self", "semi", "sub"}
+
+
+def join_broken_words(pages: list[str]) -> list[str]:
+    """Rejoin words broken at a line end, keeping the hyphens that belong.
+
+    "regu-/lation" loses its hyphen, "non-/settlement" does not. The document
+    itself says which: how it spells the word elsewhere, or else whether the
+    first half is a word in its own right.
+    """
+    if not any(BROKEN_WORD in page for page in pages):
+        return pages
+    joined: collections.Counter[str] = collections.Counter()
+    hyphenated: collections.Counter[str] = collections.Counter()
+    for page in pages:
+        joined.update(re.findall(rf"(?<!{BROKEN_WORD})\b\w+\b(?!{BROKEN_WORD})", page.lower()))
+        hyphenated.update(re.findall(r"\b\w+-\w+\b", page.lower()))
+
+    def settle(match: re.Match[str]) -> str:
+        first, second = match.groups()
+        if not first or not second:
+            return first + second
+        whole, pair = (first + second).lower(), f"{first}-{second}".lower()
+        if joined[whole] or hyphenated[pair]:
+            keep = hyphenated[pair] > joined[whole]
+        else:
+            start = first.lower()
+            keep = start in _HYPHENATED_PREFIXES or not start.isalpha() or joined[start] > 0
+        return f"{first}-{second}" if keep else first + second
+
+    return [_BROKEN.sub(settle, page) for page in pages]
 
 
 def strip_running_lines(pages: list[str], min_pages: int = 4, share: float = 0.5) -> list[str]:
@@ -305,7 +349,7 @@ def _read_page(textpage: object) -> str:
     if any(_CLAUSE_NUMBER.match(line) or _PART_LABEL.match(line) for line in labels):
         lines = _page_lines(textpage, text)
         if lines:
-            return "\n".join(place_margin_labels(lines))
+            return "\r\n".join(place_margin_labels(lines))
     return text
 
 
@@ -382,7 +426,8 @@ def extract_pdf(path: Path, ocr: bool = True, ocr_max_pages: int = 150) -> Extra
     finally:
         pdf.close()
 
-    pages = strip_running_lines([drop_garbled_lines(page) for page in pages])
+    pages = join_broken_words([drop_garbled_lines(page) for page in pages])
+    pages = strip_running_lines(pages)
     return ExtractedText(pages=pages, method=method, title_guess=guess_title(pages))
 
 

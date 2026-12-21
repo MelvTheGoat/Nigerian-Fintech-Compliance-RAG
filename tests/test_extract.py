@@ -6,11 +6,13 @@ from pathlib import Path
 
 from src.ingest.chunking import chunk_sections
 from src.ingest.extract import (
+    BROKEN_WORD,
     drop_garbled_lines,
     extract_html,
     extract_pdf,
     garbage_ratio,
     guess_title,
+    join_broken_words,
     split_into_sections,
     strip_running_lines,
 )
@@ -64,6 +66,20 @@ def test_margin_numbers_are_read_with_their_own_clause(tmp_path: Path) -> None:
     # Stored in the right order already: the clause numbers stay where they are.
     assert readings[0][0].index("3.1") < readings[0][0].index("The Bank may")
     assert readings[0][0].index("3.2") < readings[0][0].index("A stablecoin")
+
+
+def test_hyphens_that_belong_to_a_word_survive_a_line_break() -> None:
+    pages = [
+        f"A non{BROKEN_WORD}settlement bank shall follow every regu{BROKEN_WORD}lation. "
+        f"Funds are Naira{BROKEN_WORD}denominated.",
+        f"The Naira is legal tender. Foreign{BROKEN_WORD}exchange and in{BROKEN_WORD}formation "
+        "requests apply. All information on foreign-exchange is confidential.",
+    ]
+    text = " ".join(join_broken_words(pages))
+    assert BROKEN_WORD not in text
+    for word in ("non-settlement", "Naira-denominated", "Foreign-exchange"):
+        assert word in text
+    assert "regulation" in text and "information requests" in text
 
 
 def test_sections_follow_headings_and_pages() -> None:
