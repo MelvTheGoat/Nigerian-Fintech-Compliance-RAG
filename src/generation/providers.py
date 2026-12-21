@@ -6,7 +6,7 @@ two-method interface and is selected by ``LLM_PROVIDER``.
 
 Providers:
     ``groq``   OpenAI-compatible and fast.
-    ``gemini`` Google AI Studio, native ``streamGenerateContent`` protocol.
+    ``gemini`` Google AI Studio, through its OpenAI-compatible endpoint.
     ``openai`` Any OpenAI-compatible base URL (OpenAI, Together, OpenRouter,
                a self-hosted vLLM or Ollama). Set ``LLM_BASE_URL``.
     ``stub``   No network. Deterministic extractive output, used by tests, CI
@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections.abc import Iterator
 from typing import Any, Protocol
 
@@ -65,8 +66,28 @@ class LLMProvider(Protocol):
         ...
 
 
-class _OpenAICompatibleProvider:
-    """Shared implementation for any OpenAI ``/chat/completions`` endpoint."""
+#: Added when a model stops at the length limit, so that a partial answer is
+#: never mistaken for a complete one.
+TRUNCATION_NOTICE = (
+    "\n\n**This answer is incomplete: it reached the length limit.** Ask a narrower "
+    "question, or read the sources in full."
+)
+
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+
+#: Replies that mean "try again" rather than "this request is wrong".
+_BUSY_STATUS = {408, 429, 500, 502, 503, 504, 529}
+#: How long a model may stay silent before the next one is tried.
+_SWITCH_AFTER_SECONDS = 20.0
+
+
+class _ModelBusyError(Exception):
+    """The model did not start answering; another attempt may succeed."""
+
+
+class OpenAICompatibleProvider:
+    """Any endpoint that speaks the OpenAI ``/chat/completions`` protocol."""
 
     def __init__(
         self,
@@ -76,7 +97,10 @@ class _OpenAICompatibleProvider:
         model: str,
         temperature: float,
         max_tokens: int,
-        timeout: int,
+        timeout: float,
+        reasoning_effort: str = "",
+        retry_delay: float = 1.0,
+        transport: httpx.BaseTransport | None = None,
     ) -> None:
         """Configure the provider.
 
@@ -84,21 +108,30 @@ class _OpenAICompatibleProvider:
             name: Display name.
             base_url: API root, without a trailing slash.
             api_key: Bearer token.
-            model: Model id.
+            model: Model id, or several separated by commas. The first is
+                used; the others stand in, in order, when it is overloaded.
             temperature: Sampling temperature; 0 for reproducible answers.
-            max_tokens: Response cap - also a cost control.
+            max_tokens: Response cap - also a cost control. For models that
+                reason before answering, the reasoning counts towards it.
             timeout: Per-request timeout in seconds.
+            reasoning_effort: Sent when set, e.g. ``low``.
+            retry_delay: Pause before another attempt, in seconds.
+            transport: HTTP transport override, for tests.
         """
         self.name = name
-        self.model = model
+        self.models = [m.strip() for m in model.split(",") if m.strip()] or [""]
+        self.model = self.models[0]
         self._base_url = base_url.rstrip("/")
         self._api_key = api_key
         self._temperature = temperature
         self._max_tokens = max_tokens
         self._timeout = timeout
+        self._reasoning_effort = reasoning_effort
+        self._retry_delay = retry_delay
+        self._transport = transport
 
     def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
-        """Stream a completion as server-sent events.
+        """Stream a completion, moving to the next model if one is overloaded.
 
         Args:
             system_prompt: System instruction.
@@ -110,8 +143,40 @@ class _OpenAICompatibleProvider:
         Raises:
             ProviderError: On any transport or API error.
         """
+        # With a single model, an overloaded reply earns one more try.
+        attempts = self.models if len(self.models) > 1 else self.models * 2
+        error = ""
+        for number, model in enumerate(attempts):
+            last = number == len(attempts) - 1
+            has_stand_in = any(m != model for m in attempts[number + 1 :])
+            timeout = min(self._timeout, _SWITCH_AFTER_SECONDS) if has_stand_in else self._timeout
+            try:
+                yield from self._stream_model(model, system_prompt, user_prompt, timeout)
+                return
+            except httpx.TimeoutException as exc:
+                error = f"{model} timed out"
+                if not has_stand_in:
+                    raise ProviderError(f"{self.name}: {error}") from exc
+            except _ModelBusyError as exc:
+                error = str(exc)
+                if last:
+                    break
+                time.sleep(self._retry_delay)
+            logger.warning("%s: %s; trying %s", self.name, error, attempts[number + 1])
+        raise ProviderError(f"{self.name}: {error}")
+
+    def _stream_model(
+        self, model: str, system_prompt: str, user_prompt: str, first_wait: float
+    ) -> Iterator[str]:
+        """One attempt with one model.
+
+        Raises:
+            _ModelBusyError: Nothing was written yet and a retry may help.
+            httpx.TimeoutException: Nothing was written within ``first_wait``.
+            ProviderError: The request failed for good, or stopped part-way.
+        """
         payload: dict[str, Any] = {
-            "model": self.model,
+            "model": model,
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -120,126 +185,57 @@ class _OpenAICompatibleProvider:
             "max_tokens": self._max_tokens,
             "stream": True,
         }
-        headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "Content-Type": "application/json",
-        }
+        if self._reasoning_effort:
+            payload["reasoning_effort"] = self._reasoning_effort
+        headers = {"Authorization": f"Bearer {self._api_key}"}
         url = f"{self._base_url}/chat/completions"
+        started = False
+        finish = ""
         try:
             with (
-                httpx.Client(timeout=self._timeout) as client,
+                httpx.Client(timeout=first_wait, transport=self._transport) as client,
                 client.stream("POST", url, json=payload, headers=headers) as response,
             ):
                 if response.status_code >= 400:
-                    detail = response.read().decode("utf-8", "replace")[:400]
-                    raise ProviderError(f"{self.name} returned {response.status_code}: {detail}")
+                    body = response.read().decode("utf-8", "replace")
+                    detail = " ".join(body.split())[:400]  # one log line
+                    message = f"{model} returned {response.status_code}: {detail}"
+                    # Providers retire models: 404, or 400 "decommissioned".
+                    retired = response.status_code == 404 or "decommissioned" in detail
+                    if retired or response.status_code in _BUSY_STATUS:
+                        raise _ModelBusyError(message)
+                    raise ProviderError(f"{self.name}: {message}")
                 for line in response.iter_lines():
-                    if not line or not line.startswith("data:"):
+                    if not line.startswith("data:"):
                         continue
                     data = line[len("data:") :].strip()
                     if data == "[DONE]":
-                        return
+                        break
                     try:
-                        chunk = json.loads(data)
-                    except json.JSONDecodeError:
+                        choices = json.loads(data).get("choices") or []
+                    except (json.JSONDecodeError, AttributeError):
                         continue
-                    choices = chunk.get("choices") or []
                     if not choices:
                         continue
-                    delta = choices[0].get("delta", {}).get("content")
+                    finish = choices[0].get("finish_reason") or finish
+                    delta = (choices[0].get("delta") or {}).get("content")
                     if delta:
+                        started = True
                         yield delta
-        except ProviderError:
+        except httpx.TimeoutException as exc:
+            if started:
+                raise ProviderError(f"{self.name}: {model} stalled part-way") from exc
             raise
         except httpx.HTTPError as exc:
-            raise ProviderError(f"{self.name} transport error: {exc}") from exc
-
-
-class GeminiProvider:
-    """Google AI Studio (Gemini) streaming provider.
-
-    Gemini does not speak the OpenAI protocol, so it gets its own small
-    implementation rather than a compatibility shim.
-    """
-
-    name = "gemini"
-
-    def __init__(
-        self,
-        api_key: str,
-        model: str,
-        temperature: float,
-        max_tokens: int,
-        timeout: int,
-    ) -> None:
-        """Configure the provider.
-
-        Args:
-            api_key: Google AI Studio API key.
-            model: Model id, e.g. ``gemini-2.0-flash``.
-            temperature: Sampling temperature.
-            max_tokens: Output token cap.
-            timeout: Per-request timeout in seconds.
-        """
-        self.model = model
-        self._api_key = api_key
-        self._temperature = temperature
-        self._max_tokens = max_tokens
-        self._timeout = timeout
-
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
-        """Stream a Gemini completion.
-
-        Args:
-            system_prompt: System instruction.
-            user_prompt: User content including retrieved context.
-
-        Yields:
-            Text deltas in order.
-
-        Raises:
-            ProviderError: On any transport or API error.
-        """
-        url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.model}:streamGenerateContent"
-        )
-        payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": {
-                "temperature": self._temperature,
-                "maxOutputTokens": self._max_tokens,
-            },
-        }
-        params = {"alt": "sse", "key": self._api_key}
-        try:
-            with (
-                httpx.Client(timeout=self._timeout) as client,
-                client.stream("POST", url, json=payload, params=params) as response,
-            ):
-                if response.status_code >= 400:
-                    detail = response.read().decode("utf-8", "replace")[:400]
-                    raise ProviderError(f"gemini returned {response.status_code}: {detail}")
-                for line in response.iter_lines():
-                    if not line or not line.startswith("data:"):
-                        continue
-                    data = line[len("data:") :].strip()
-                    if not data:
-                        continue
-                    try:
-                        chunk = json.loads(data)
-                    except json.JSONDecodeError:
-                        continue
-                    for candidate in chunk.get("candidates", []):
-                        for part in candidate.get("content", {}).get("parts", []):
-                            text = part.get("text")
-                            if text:
-                                yield text
-        except ProviderError:
-            raise
-        except httpx.HTTPError as exc:
-            raise ProviderError(f"gemini transport error: {exc}") from exc
+            if started:
+                raise ProviderError(f"{self.name}: {model} broke off: {exc}") from exc
+            raise _ModelBusyError(f"{model} transport error: {exc}") from exc
+        if not started:
+            # Not the same as "the documents do not say": never show it as such.
+            raise _ModelBusyError(f"{model} returned no text (finish reason: {finish or 'none'})")
+        if finish == "length":
+            logger.warning("%s: answer cut off at %d tokens", model, self._max_tokens)
+            yield TRUNCATION_NOTICE
 
 
 class StubProvider:
@@ -259,7 +255,7 @@ class StubProvider:
     as one — measured on the golden set it catches the obviously off-topic
     questions and misses the near-misses. Refusal numbers for the deployed
     configuration must be measured with a real provider
-    (``python eval/run_eval.py --provider groq``).
+    (``python -m eval.run_eval --generate``).
     """
 
     name = "stub"
@@ -382,19 +378,21 @@ def build_provider(
     model: str,
     base_url: str = "",
     temperature: float = 0.0,
-    max_tokens: int = 700,
-    timeout: int = 60,
+    max_tokens: int = 4000,
+    timeout: float = 60,
+    reasoning_effort: str = "",
 ) -> LLMProvider:
     """Construct the configured provider.
 
     Args:
         provider: ``groq`` | ``gemini`` | ``openai`` | ``stub``.
         api_key: Provider API key. Unused for ``stub``.
-        model: Model id.
+        model: Model id, or several separated by commas (stand-ins).
         base_url: Required for ``openai``, ignored otherwise.
         temperature: Sampling temperature.
         max_tokens: Output token cap.
         timeout: Per-request timeout in seconds.
+        reasoning_effort: For models that reason before answering.
 
     Returns:
         A provider implementing :class:`LLMProvider`.
@@ -415,34 +413,20 @@ def build_provider(
             ),
         )
 
-    if provider == "groq":
-        return _OpenAICompatibleProvider(
-            name="groq",
-            base_url="https://api.groq.com/openai/v1",
+    if provider == "openai" and not base_url:
+        raise ProviderError("LLM_PROVIDER=openai requires LLM_BASE_URL")
+    endpoints = {"groq": GROQ_BASE_URL, "gemini": GEMINI_BASE_URL, "openai": base_url}
+    if provider in endpoints:
+        return OpenAICompatibleProvider(
+            name=provider,
+            base_url=endpoints[provider],
             api_key=api_key,
             model=model,
             temperature=temperature,
             max_tokens=max_tokens,
             timeout=timeout,
-        )
-    if provider == "gemini":
-        return GeminiProvider(
-            api_key=api_key,
-            model=model,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
-        )
-    if provider == "openai":
-        if not base_url:
-            raise ProviderError("LLM_PROVIDER=openai requires LLM_BASE_URL")
-        return _OpenAICompatibleProvider(
-            name="openai",
-            base_url=base_url,
-            api_key=api_key,
-            model=model,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
+            # Gemini models reason at length by default, which is slow and
+            # uses up the response cap; quoting passages does not need it.
+            reasoning_effort=reasoning_effort or ("low" if provider == "gemini" else ""),
         )
     raise ProviderError(f"unknown LLM_PROVIDER: {provider!r}")

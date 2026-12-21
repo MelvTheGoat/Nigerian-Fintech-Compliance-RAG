@@ -35,6 +35,25 @@ the package page, **Package settings → Change visibility → Public**.
 
 ---
 
+## The language-model key
+
+`LLM_API_KEY` is the one setting you must supply. For Gemini, create a key at
+<https://aistudio.google.com/apikey> and set `LLM_PROVIDER=gemini`; for Groq,
+<https://console.groq.com/keys> and `LLM_PROVIDER=groq`. Keep it in the
+environment or `.env` (which git ignores), never in the code.
+
+A free key is enough to try the site, but not to run it for the public:
+
+- **Limits.** Free keys allow only a few questions a minute. Beyond that the
+  stand-in model answers, and when both are over quota the site says so and
+  shows the sources without a written answer.
+- **Privacy.** Google may use what is sent on Gemini's free tier to improve
+  its products; it does not on the paid tier. Questions to a compliance site
+  can be sensitive, so turn on billing before opening it to visitors. Check
+  the current terms of whichever provider you choose.
+
+---
+
 ## Sizing
 
 | | API | Updater |
@@ -225,7 +244,9 @@ model; until it finishes, search falls back to keyword ranking for passages
 that do not yet have a vector from the new model.
 
 **Changing the language model:** set `LLM_PROVIDER`, `LLM_MODEL` and
-`LLM_API_KEY`, then restart the API. Run `python -m eval.run_eval --generate`
+`LLM_API_KEY`, then restart the API. On Gemini, `LLM_MODEL=gemini-4-hydrogen`
+writes fuller answers than the default, at about five times the price and
+twice the wait. Run `python -m eval.run_eval --generate`
 against the new model before switching production over.
 
 ---
@@ -236,8 +257,11 @@ against the new model before switching production over.
 build. Check the updater's logs, or `GET /api/sync/status`.
 
 **Answers say the language model is unavailable.** `LLM_API_KEY` is missing or
-wrong, or the provider is rate-limiting. Search and sources still work. The
-API logs say which.
+wrong, the provider is rate-limiting, or it has withdrawn the model. Search
+and sources still work. The API logs say which; for a withdrawn model, set
+`LLM_MODEL` to a current one.
+
+**Answers end with "it reached the length limit".** Raise `LLM_MAX_TOKENS`.
 
 **An update reports "another update is running".** Another updater holds the
 lock. If that process died, its lock expires after `SYNC_STALE_MINUTES`

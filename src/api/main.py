@@ -140,6 +140,7 @@ class Services:
                 temperature=settings.llm_temperature,
                 max_tokens=settings.llm_max_tokens,
                 timeout=settings.llm_timeout_seconds,
+                reasoning_effort=settings.llm_reasoning_effort,
             )
         except ProviderError as exc:
             logger.warning("language model unavailable: %s", exc)

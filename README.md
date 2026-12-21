@@ -157,10 +157,11 @@ language model.
 is removed and the answer is marked as containing unverified statements.
 Personal data is scrubbed again.
 
-**Language models.** Any of: Groq (`llama-3.3-70b-versatile` by default),
-Google Gemini (`gemini-2.5-flash`), or any OpenAI-compatible endpoint, chosen
-with `LLM_PROVIDER`. Search, sources and the document library keep working if
-the language model is unavailable.
+**Language models.** Any of: Groq (`openai/gpt-oss-120b` by default), Google
+Gemini (`gemini-3.5-flash-lite`), or any OpenAI-compatible endpoint, chosen with
+`LLM_PROVIDER`. Each default has a stand-in model that takes over when the
+first is overloaded, over its quota or withdrawn. Search, sources and the
+document library keep working if no language model is available.
 
 ---
 

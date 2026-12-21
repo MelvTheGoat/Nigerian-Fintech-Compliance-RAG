@@ -71,10 +71,12 @@ def _resolve(path_str: str) -> Path:
     return path if path.is_absolute() else REPO_ROOT / path
 
 
-#: Default model per generation provider, used when ``LLM_MODEL`` is blank.
+#: Default models per generation provider, used when ``LLM_MODEL`` is blank: the
+#: first answers, the next stands in. The Gemini order was measured with
+#: ``eval/run_eval.py --generate`` (see ``eval/RESULTS.md``).
 PROVIDER_DEFAULT_MODELS: dict[str, str] = {
-    "groq": "llama-3.3-70b-versatile",
-    "gemini": "gemini-2.5-flash",
+    "groq": "openai/gpt-oss-120b,openai/gpt-oss-20b",
+    "gemini": "gemini-3.5-flash-lite,gemini-4-hydrogen",
     "openai": "gpt-4.1-mini",
     "stub": "stub-extractive",
 }
@@ -125,7 +127,8 @@ class Settings:
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL"))
     llm_base_url: str = field(default_factory=lambda: _env("LLM_BASE_URL"))
     llm_temperature: float = field(default_factory=lambda: _env_float("LLM_TEMPERATURE", 0.0))
-    llm_max_tokens: int = field(default_factory=lambda: _env_int("LLM_MAX_TOKENS", 1500))
+    llm_max_tokens: int = field(default_factory=lambda: _env_int("LLM_MAX_TOKENS", 4000))
+    llm_reasoning_effort: str = field(default_factory=lambda: _env("LLM_REASONING_EFFORT"))
     llm_timeout_seconds: int = field(default_factory=lambda: _env_int("LLM_TIMEOUT_SECONDS", 90))
     max_history_turns: int = field(default_factory=lambda: _env_int("MAX_HISTORY_TURNS", 6))
 
