@@ -532,7 +532,8 @@ async function loadMeta() {
     for (const [type, count] of types) typeSelect.append(h("option", { value: type, text: `${typeLabel(type)} (${fmtCount(count)})` }));
 
     const footer = [];
-    if (meta.last_successful_sync) footer.push(`Last checked ${relativeTime(meta.last_successful_sync)}`);
+    const checked = Object.entries(meta.last_checked || {}).sort();
+    for (const [issuer, at] of checked) footer.push(`${issuer} last checked ${relativeTime(at)}`);
     if (meta.passages) footer.push(`${fmtCount(meta.passages)} passages indexed`);
     footer.push("Sources: cbn.gov.ng · ndpc.gov.ng");
     $("#footer-meta").textContent = footer.join(" · ");
@@ -540,6 +541,11 @@ async function loadMeta() {
     let message = "";
     if (!meta.index?.ready) message = "The library is loading. Questions will be answered in a moment.";
     else if (meta.generation && !meta.generation.available) message = "Written answers are unavailable right now. You will still get the most relevant passages from the official publications.";
+    const staleAfter = Math.max(48, 4 * (meta.sync_interval_hours || 6)) * 3600 * 1000;
+    const stale = checked.filter(([, at]) => Date.now() - new Date(at) > staleAfter);
+    if (!message && stale.length) {
+      message = `${stale.map(([issuer, at]) => `The ${issuer} website was last reached ${relativeTime(at)}`).join(". ")}. Newer publications may be missing.`;
+    }
     notice.textContent = message;
     notice.hidden = !message;
   } catch {

@@ -729,6 +729,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             "passages": passages,
             "newest_publication": newest.isoformat() if newest else None,
             "last_successful_sync": last_ok.isoformat() if last_ok else None,
+            "last_checked": {i: at.isoformat() for i, at in services.db.last_checked().items()},
             "sync_interval_hours": services.settings.sync_interval_hours,
             "index": {
                 "ready": index is not None,

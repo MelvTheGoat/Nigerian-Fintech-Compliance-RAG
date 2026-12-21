@@ -19,13 +19,14 @@ import os
 import signal
 import sys
 import threading
+from datetime import timedelta
 from functools import cache
 from pathlib import Path
 
 from sqlalchemy import func, select
 
 from src.config import REPO_ROOT, get_settings
-from src.db.models import Chunk, CorpusEvent, Document, SyncRun
+from src.db.models import Chunk, CorpusEvent, Document, SyncRun, utcnow
 from src.db.session import get_database
 
 
@@ -83,6 +84,9 @@ def cmd_stats(_args: argparse.Namespace) -> int:
     print("documents by issuer and status:")
     for issuer, status, count in by_issuer:
         print(f"  {issuer:6s} {status:10s} {count}")
+    print("regulator websites last reached:")
+    for issuer, reached in sorted(db.last_checked().items()):
+        print(f"  {issuer:6s} {reached:%Y-%m-%d %H:%M} UTC")
     print("extraction methods:", dict(by_method))
     print(f"chunks: {n_chunks} ({n_embedded} embedded)")
     print(f"corpus_version: {db.corpus_version()}")
@@ -93,6 +97,22 @@ def cmd_stats(_args: argparse.Namespace) -> int:
     for at, kind, title in events:
         print(f"  {at} {kind:16s} {title}")
     return 0
+
+
+def cmd_freshness(args: argparse.Namespace) -> int:
+    """Fail when a regulator's website has not been reached for too long."""
+    checked = get_database().last_checked()
+    limit = timedelta(days=args.max_age_days)
+    never = {name.upper() for name in get_settings().sync_sources} - checked.keys()
+    stale = len(never)
+    for issuer in sorted(never):
+        print(f"{issuer}: never reached")
+    for issuer, at in sorted(checked.items()):
+        age = utcnow() - at
+        late = age > limit
+        stale += late
+        print(f"{issuer}: last reached {at:%Y-%m-%d %H:%M} UTC{' - TOO OLD' if late else ''}")
+    return 1 if stale else 0
 
 
 def cmd_catalog(args: argparse.Namespace) -> int:
@@ -234,6 +254,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     stats = sub.add_parser("stats", help="summarise the corpus")
     stats.set_defaults(func=cmd_stats)
+
+    freshness = sub.add_parser("freshness", help="fail if a regulator was not reached recently")
+    freshness.add_argument("--max-age-days", type=float, default=7)
+    freshness.set_defaults(func=cmd_freshness)
 
     catalog = sub.add_parser("catalog", help="export the document catalogue as JSONL")
     catalog.add_argument("--output", default=str(REPO_ROOT / "data" / "catalog.jsonl"))

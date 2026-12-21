@@ -10,14 +10,15 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine, event, inspect, select, text
+from sqlalchemy import Engine, create_engine, event, func, inspect, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.config import get_settings
-from src.db.models import Base, KeyValue, utcnow
+from src.db.models import Base, Document, KeyValue, utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +126,20 @@ class Database:
             raise
         finally:
             session.close()
+
+    def last_checked(self) -> dict[str, datetime]:
+        """When each regulator's own listing was last read successfully.
+
+        A sync can succeed for one regulator while the other's website is
+        unreachable, so the time of the last run says too little.
+        """
+        with self.session() as session:
+            rows = session.execute(
+                select(Document.issuer, func.max(Document.last_seen_at)).group_by(Document.issuer)
+            ).tuples()
+            return {
+                issuer: at if at.tzinfo else at.replace(tzinfo=UTC) for issuer, at in rows if at
+            }
 
     def corpus_version(self) -> int:
         """Monotonic counter bumped whenever indexed content changes."""

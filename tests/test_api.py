@@ -72,6 +72,7 @@ def test_meta_counts_the_corpus(client: TestClient) -> None:
     assert len(meta["example_questions"]) >= 3
     assert meta["generation"]["provider"] == "stub"
     assert meta["newest_publication"] == "2026-11-02"
+    assert set(meta["last_checked"]) == {"CBN", "NDPC"}
 
 
 def test_ask_returns_a_cited_answer(client: TestClient) -> None:

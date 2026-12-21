@@ -85,7 +85,11 @@ jobs:
           esac
           # Stop in time to publish what was done; the next run continues.
           status=0
-          timeout --signal=INT 270m python -m src.cli sync --trigger github-actions $args || status=$?
+          timeout --signal=INT 270m python -m src.cli sync --trigger github-actions $args > result.json || status=$?
+          cat result.json
+          # One regulator's website can be unreachable while the other works.
+          jq -r '.stats.source_errors // {} | to_entries[]
+            | "::warning title=\(.key) was not checked::\(.value | split("\n")[0])"' result.json || true
           if [ "$status" -eq 124 ]; then
             echo "Time limit reached; publishing progress so the next run continues."
           elif [ "$status" -ne 0 ]; then
@@ -102,3 +106,8 @@ jobs:
               --notes "Ready-built library of CBN and NDPC documents, refreshed automatically every six hours. New servers load it on first boot."
           fi
           gh release upload library library.sqlite.gz library.sqlite.gz.sha256 --clobber
+
+      # GitHub emails the owner when a scheduled run fails, so a regulator that
+      # stays unreachable does not go unnoticed.
+      - name: Check that both regulators were reached this week
+        run: python -m src.cli freshness --max-age-days 7

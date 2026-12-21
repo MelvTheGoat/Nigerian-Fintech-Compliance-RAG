@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import argparse
 import dataclasses
 from datetime import timedelta
 
 import pytest
 from sqlalchemy import func, select, update
 
+from src.cli import cmd_freshness
 from src.config import Settings
 from src.db.models import Chunk, CorpusEvent, Document, SyncRun, utcnow
 from src.db.session import Database
 from src.retrieval.embedder import HashingEmbedder
+from src.sources.base import DiscoveredDocument
 from src.sync.pipeline import SyncAlreadyRunningError, choose_title
 from src.sync.process import EXTRACTOR_VERSION
 from tests.conftest import BASE, FakeRegulator, make_pdf, make_pipeline
@@ -103,6 +106,35 @@ def test_partial_listing_delists_nothing(
     assert summary["stats"]["source_errors"] == {"fake": "listing was incomplete"}
     with synced_db.session() as session:
         assert all(d.listed for d in session.execute(select(Document)).scalars())
+
+
+def test_unreachable_regulator_does_not_look_checked(
+    synced_db: Database,
+    settings: Settings,
+    regulator: FakeRegulator,
+    embedder: HashingEmbedder,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    before = synced_db.last_checked()
+    assert set(before) == {"CBN", "NDPC"}
+
+    def blocked(_client: object) -> list[DiscoveredDocument]:
+        raise RuntimeError("403 Forbidden")
+
+    monkeypatch.setattr(regulator, "discover", blocked)
+    summary = make_pipeline(synced_db, settings, regulator, embedder).run(trigger="test")
+    assert summary["stats"]["source_errors"] == {"fake": "RuntimeError: 403 Forbidden"}
+    assert synced_db.last_checked() == before
+
+    monkeypatch.setattr("src.cli.get_database", lambda: synced_db)
+    monkeypatch.setattr("src.cli.get_settings", lambda: settings)
+    assert cmd_freshness(argparse.Namespace(max_age_days=7)) == 0
+    with synced_db.session() as session:
+        for doc in session.execute(select(Document).where(Document.issuer == "NDPC")).scalars():
+            doc.last_seen_at = utcnow() - timedelta(days=8)
+    assert cmd_freshness(argparse.Namespace(max_age_days=7)) == 1
+    assert "NDPC: last reached" in capsys.readouterr().out
 
 
 def test_missing_file_is_recorded_as_failure(

@@ -117,6 +117,16 @@ database loads it on first boot (`SEED_URL`) and is answering within minutes;
 its own updater takes over from there. User feedback and server history are
 never published.
 
+### When a regulator's website cannot be reached
+
+One website can be down, or refuse requests, while the other works. The site
+therefore shows when each regulator was last reached, and says so plainly when
+one has not been reached for two days. The NDPC website refuses most requests
+from GitHub's servers, so the published library can trail it by a day or more;
+a server running its own updater checks the NDPC directly. The GitHub updater
+fails, and GitHub emails the owner, when either regulator has not been reached
+for a week (`python -m src.cli freshness`).
+
 ## How an answer is produced
 
 **Search.** Each question is searched two ways at once: by meaning, with
@@ -210,6 +220,7 @@ replicas, the worker and the GitHub Actions updater should share.
 | `python -m src.cli serve [--port 8000]` | Run the API (and, if enabled, its scheduler) |
 | `python -m src.cli stats` | Summarise the corpus and the last updates |
 | `python -m src.cli catalog [--output path]` | Export the document list as JSON Lines |
+| `python -m src.cli freshness [--max-age-days 7]` | Fail if a regulator was not reached recently |
 | `python -m src.cli snapshot [file]` | Write the library to a compressed snapshot |
 | `python -m src.cli seed [--from url-or-file]` | Load a snapshot into an empty database |
 
