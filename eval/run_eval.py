@@ -23,6 +23,7 @@ import dataclasses
 import json
 import statistics
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -86,11 +87,13 @@ def evaluate(
     services: Services,
     generate: bool = False,
     workers: int = 4,
+    per_minute: float = 0,
 ) -> dict[str, Any]:
     """Run every question against ``services`` and aggregate the metrics.
 
     Searches run one at a time, so their timings mean something; answers are
-    then written ``workers`` at a time.
+    then written ``workers`` at a time, starting at most ``per_minute`` a
+    minute when a provider's quota calls for it (0 = no limit).
     """
     settings = services.settings
     index = services.index
@@ -124,7 +127,12 @@ def evaluate(
 
     if generate:
         with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-            answers = list(pool.map(engine.complete, prepared))
+            pending = []
+            for number, item in enumerate(prepared):
+                if per_minute and number:
+                    time.sleep(60 / per_minute)
+                pending.append(pool.submit(engine.complete, item))
+            answers = [future.result() for future in pending]
         for q, result, answer in zip(questions, results, answers, strict=True):
             result.answer = answer.text
             result.error = answer.error
@@ -223,8 +231,9 @@ def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--generate", action="store_true", help="also generate answers")
+    parser.add_argument("--workers", type=int, default=4, help="answers written at once")
     parser.add_argument(
-        "--workers", type=int, default=4, help="answers written at once (1 for a tight quota)"
+        "--per-minute", type=float, default=0, help="most answers to start a minute (free keys)"
     )
     parser.add_argument("--no-rerank", action="store_true", help="disable the cross-encoder")
     parser.add_argument("--json", type=Path, help="write the full report as JSON")
@@ -239,6 +248,7 @@ def main(argv: list[str] | None = None) -> int:
         Services.from_settings(settings),
         generate=args.generate,
         workers=args.workers,
+        per_minute=args.per_minute,
     )
     print(json.dumps(report["summary"], indent=2))
     if args.json:

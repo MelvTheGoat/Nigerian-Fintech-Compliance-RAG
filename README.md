@@ -302,11 +302,22 @@ python -m eval.run_eval --markdown eval/RESULTS.md --json eval/results.json
 ```
 
 The latest results are in [`eval/RESULTS.md`](eval/RESULTS.md). On the full
-corpus (1,720 documents, 39,068 passages) the right document is the first
-result for 18 of the 20 in-scope questions and in the top three for all 20,
-with 95% of the required evidence passages retrieved. Search took about 3.6
-seconds per question (median) on a 4-CPU machine, most of it the reranker;
-lower `RERANK_CANDIDATES` or set `ENABLE_RERANKER=0` if speed matters more.
+corpus (1,720 documents, 39,111 passages), with the default Gemini model:
+
+- the right document is the first result for 18 of the 20 in-scope questions
+  and in the top four for all 20;
+- every fact needed was among the passages given to the model, and in the
+  written answer, for all 20;
+- all 3 out-of-scope questions were declined, no in-scope question was, and
+  no answer cited a source that was not there.
+
+That is a small set with known answers: a check that the system works, not a
+promise about every question. Read the linked source before acting.
+
+Search took about 4.8 seconds per question (median, 4 CPUs), most of it the
+reranker, and the answer another 2.7. Lower `RERANK_CANDIDATES` or set
+`ENABLE_RERANKER=0` if speed matters more. On a free API key, add
+`--per-minute 12` when grading answers.
 
 ---
 
