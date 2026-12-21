@@ -13,15 +13,15 @@
     "hit@3": 0.95,
     "hit@8": 1,
     "evidence_recall": 1.0,
-    "search_ms_p50": 4773.2,
-    "search_ms_max": 6049.2,
+    "search_ms_p50": 4892.9,
+    "search_ms_max": 11896.0,
     "provider": "gemini/gemini-3.5-flash-lite",
     "answer_fact_recall": 1.0,
     "false_refusals": 0,
     "correct_refusals": "3/3",
     "answers_with_invalid_citations": 0,
     "answers_failed": 0,
-    "answer_ms_p50": 2736.9
+    "answer_ms_p50": 3028.8
   },
   "results": [
     {
@@ -32,14 +32,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 5929.6,
+      "search_ms": 11896.0,
       "top_titles": [
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
         "Nigeria Data Protection Act, 2023",
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025"
       ],
-      "answer": "A data controller **shall** notify the Commission (NDPC) of a personal data breach within 72 hours of becoming aware of the breach, provided it is likely to result in a risk to the rights and freedoms of individuals [S1][S2][S3].\n\n* A data controller **shall** notify the Commission of personal data breaches within seventy-two (72) hours of becoming aware of the breach [S3].\n* Notwithstanding this timeframe, a data controller or data processor also **shall** exercise a duty of care by providing *immediate* information on a data breach to relevant authorities including the Commission if such immediate information may help contain imminent data breaches on a national scale, at a sectoral or individual level, or where it affects the general public [S7].",
-      "answer_ms": 4068.4,
+      "answer": "A data controller must notify the NDPC of a personal data breach within 72 hours of becoming aware of the breach, provided it is likely to result in a risk (or high risk) to the rights and freedoms of individuals [S1][S2][S3].\n\n* A data controller **shall**, within 72 hours of becoming aware of a breach which is likely to result in a risk to the rights and freedoms of individuals, notify the Commission of the breach [S1][S2].\n* Where feasible, the notification must describe the nature of the personal data breach including the categories and approximate numbers of data subjects and personal data records concerned [S1][S2].",
+      "answer_ms": 3116.5,
       "answer_facts_found": [
         true
       ],
@@ -56,14 +56,14 @@
         true,
         true
       ],
-      "search_ms": 6049.2,
+      "search_ms": 11471.2,
       "top_titles": [
         "FAQs",
         "Nigeria Data Protection Act, 2023",
         "Nigeria Data Protection Act, 2023"
       ],
-      "answer": "The maximum penalty or remedial fee for a data controller of major importance under the NDPA is an amount up to the higher maximum amount, which is the greater of N10,000,000 and 2% of its annual gross revenue in the preceding financial year [S1][S3][S6].\n\n- **Offences for non-compliance with orders:** A data controller or data processor who fails to comply with orders made under section 47 of the NDPA commits an offence and is liable on conviction to this fine, imprisonment for a term not more than one year, or both [S2].",
-      "answer_ms": 2736.9,
+      "answer": "The higher maximum amount for a data controller or data processor of major importance is an amount up to the greater of N10,000,000 and 2% of its annual gross revenue in the preceding financial year [S1][S3][S4]. This penalty may be ordered for violations or for failing to comply with orders made under section 47 of the NDP Act [S2][S3][S4].\n\n- **Higher maximum amount:** The greater of **N10,000,000** and **2% of its annual gross revenue in the preceding financial year** [S1][S3][S4].",
+      "answer_ms": 4479.3,
       "answer_facts_found": [
         true,
         true
@@ -80,14 +80,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 5033.3,
+      "search_ms": 10322.6,
       "top_titles": [
         "Nigeria Data Protection Act, 2023",
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
-        "OUR DATA PRIVACY POLICY"
+        "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025"
       ],
-      "answer": "Yes, a Data Protection Officer may be engaged on a service contract instead of being an employee [S1][S2].\n\n- The Data Protection Officer **may** be an employee of a data controller or engaged by a service contract [S1].\n- The DPO **may** be a member of staff of the data controller or data processor, or fulfil the tasks on the basis of a service contract [S2].",
-      "answer_ms": 1063.5,
+      "answer": "Yes, a Data Protection Officer may be engaged on a service contract instead of being an employee [S1][S2].\n\n* A Data Protection Officer may be an employee of a data controller or engaged by a service contract [S1][S2].",
+      "answer_ms": 1533.8,
       "answer_facts_found": [
         true
       ],
@@ -104,14 +104,14 @@
         true,
         true
       ],
-      "search_ms": 5447.9,
+      "search_ms": 8395.3,
       "top_titles": [
         "FAQs",
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025"
       ],
-      "answer": "Data controllers of major importance **shall** file their Compliance Audit Returns (CAR) annually by the 31st of March (or within 15 months of establishment if established after 12 June 2023), and **shall** conduct their compliance audit within 15 months of commencing business [S2][S3].\n\n* Data controllers and data processors of major importance established before the 12th day of June, 2023, **shall** file their CAR not later than the 31st of March each year [S2][S3].\n* Data controllers or data processors of major importance established after the 12th day of June, 2023, **shall** file CAR not later than fifteen (15) months after their establishment and **shall** subsequently file their CAR annually [S2].\n* A data controller or data processor **is, among others, expected to: Conduct a NDP Act compliance audit within Fifteen (15) months of commencement of business and thereafter on an annual basis** [S3].",
-      "answer_ms": 11493.7,
+      "answer": "Data controllers and processors of major importance (specifically Ultra High Level and Extra-High Level categories) **must** file their Compliance Audit Returns (CAR) annually not later than the **31st of March** of each year [S1][S2][S3][S6]. For entities established after the 12th day of June 2023, the first audit **shall** be filed not later than **fifteen (15) months** after their establishment [S2]. \n\n- Data controllers and processors established before the 12th day of June, 2023 **shall** file their CAR not later than 31st of March each year [S2].\n- Data controllers and processors established after the 12th day of June 2023 **shall** file CAR not later than fifteen (15) months after their establishment and **shall** subsequently file their CAR annually [S2].\n- A data controller or data processor **is** expected to conduct a NDP Act compliance audit within **fifteen (15) months** of commencement of business and thereafter on an annual basis [S3].\n- Except as otherwise approved by the Commission, data controllers or data processors within the categories of UHL and EHL **shall** file CAR through a Data Protection Compliance Organisation (DPCO) licensed by the Commission [S6].",
+      "answer_ms": 2799.2,
       "answer_facts_found": [
         true,
         true
@@ -128,14 +128,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4976.2,
+      "search_ms": 5322.5,
       "top_titles": [
         "Guidance Notice on the Registration of Data Controllers and Data Processors of Major Importance",
-        "Code of Conduct for Data Protection Compliance Organisations (DPCOs) 2023",
+        "Guidance Notice on the Registration of Data Controllers and Data Processors of Major Importance",
         "Nigeria Data Protection Act, 2023"
       ],
-      "answer": "Data controllers and data processors of major importance are required to register with the Nigeria Data Protection Commission (NDPC) [S3]. An entity is designated of major importance if it keeps or has access to a filing system for processing personal data and meets specific volume, service, or sectoral criteria [S9][S12].\n\n* **Timeline:** Registration **shall** be made within six months after the commencement of the Act or on becoming a data controller or data processor of major importance [S3].\n* **Data Volume:** They process the personal data of more than Two-Hundred (200) data subjects in six (6) months [S9][S12].\n* **Commercial ICT Services:** They carry out commercial Information Communication Technology (ICT) services on any digital device which has storage capacity for personal data and belongs to another individual [S9][S12].\n* **Designated Sectors:** They process personal data as an organisation or service provider in Aviation, Communication, Education, Electric Power, Export and Import, Financial, Health, Hospitality, Insurance, Oil and Gas, Tourism, E-Commerce, or Public Service [S9][S12].\n* **Exclusions:** Personal data processing solely for personal or household purposes under Section 3 of the NDP Act is excluded from this designation [S9][S12].\n* **Exemptions:** The Commission exempts certain categories from registration, namely Community-Based Associations, Faith-Based Organisations, Foreign Embassies and High Commissions, Judicial establishments or bodies carrying out adjudicatory functions, and Multigovernmental Organisations [S1].",
-      "answer_ms": 6848.4,
+      "answer": "Organisations that process significant volumes of personal data or operate in critical sectors must register with the Nigeria Data Protection Commission (NDPC) as data controllers or data processors of major importance [S4]. Specifically, an entity is designated as being of major importance if it is domiciled, resident, or operating in Nigeria, keeps or has access to a filing system (analogue or digital) for processing personal data, and meets any of the following criteria:\n\n* Processes the personal data of more than Two-Hundred (200) data subjects in six (6) months [S8].\n* Carries out commercial Information Communication Technology (ICT) services on any digital device which has storage capacity for personal data and belongs to another individual [S8].\n* Processes personal data as an organisation or service provider in any of the following sectors: Aviation, Communication, Education, Electric Power, Export and Import, Financial, Health, Hospitality, Insurance, Oil and Gas, Tourism, E-Commerce, or Public Service [S8].\n\nHowever, the Commission exempts the following categories of data controllers of major importance from registration:\n* Community-Based Associations [S1].\n* Faith-Based Organisations [S1].\n* Foreign Embassies and High Commissions [S1].\n* Judicial establishments or bodies carrying out adjudicatory functions [S1].\n* Multigovernmental Organisations [S1].\n\nAdditionally, this designation does not include the processing of personal data specifically excluded by Section 3 of the NDP Act, such as data processing solely for personal or household purposes [S8].",
+      "answer_ms": 4519.4,
       "answer_facts_found": [
         true
       ],
@@ -151,14 +151,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4209.7,
+      "search_ms": 4684.8,
       "top_titles": [
         "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
         "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
         "Financial Stability Report June 2019"
       ],
-      "answer": "Deposit Money Banks (DMBs) and Payment Service Banks (PSBs) **must** report all cyber incidents not later than 24 hours after the incident is detected or happens [S1][S5]. \n\n* DMBs and PSBs **shall** report all cyber incidents to the Director of Banking Supervision, Central Bank of Nigeria not later than 24 hours after such incident is detected [S1], or within 24 hours of the incident happening [S5].\n* Under a superseded 2018 framework (replaced by the current 31 May 2024 framework), DMBs and Payment Service Providers were previously required to report security incidents within the first six hours [S9].",
-      "answer_ms": 9666.8,
+      "answer": "Deposit Money Banks (DMBs) and Payment Service Banks (PSBs) **must** report cyber incidents to the Central Bank of Nigeria (CBN) not later than 24 hours after detection [S1], or within 24 hours of the incident happening [S5]. \n\n* Under the currently in-force *Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks* (31 May 2024), DMBs and PSBs **are required** to report all cyber incidents not later than 24 hours after detection to the Director of Banking Supervision [S1], and security incidents **must** be reported within 24 hours of the incident happening [S5].\n* An earlier framework (issued 10 Oct 2018), which has been **superseded** by the 31 May 2024 instrument [S8], previously required DMBs to report incidents within the first six hours of the incident happening [S8].\n* Other Financial Institutions (OFIs) **are required** to report all cyber-incidents not later than 24 hours after detection under their 29 June 2022 framework [S4].",
+      "answer_ms": 4284.9,
       "answer_facts_found": [
         true
       ],
@@ -174,14 +174,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4533.6,
+      "search_ms": 4943.1,
       "top_titles": [
         "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
         "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
         "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks"
       ],
-      "answer": "Under the Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks, a third-party shall conduct a penetration test at a minimum annually [S1].\n\n* A third-party **shall** conduct a penetration test annually, at a minimum [S1].",
-      "answer_ms": 2354.1,
+      "answer": "A third-party penetration test must be conducted annually, at a minimum [S1].\n\n* SFIs shall ensure that a third-party conducts a penetration test **annually, at a minimum** [S1].",
+      "answer_ms": 1489.5,
       "answer_facts_found": [
         true
       ],
@@ -197,14 +197,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4946.0,
+      "search_ms": 6062.2,
       "top_titles": [
         "Central Bank of Nigeria Risk-Based Cybersecurity Framework and Guidelines for Deposit Money Banks and Payment Service Banks",
         "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
         "Letter to all OFIs: Issuance of Risk-Based Cybersecurity Framework and Guidelines for Other Financial Institutions (OFIs)"
       ],
-      "answer": "Supervised financial institutions (SFIs) must ensure that internal vulnerability scans are carried out quarterly [S1].\n\n* SFIs **shall** ensure that internal vulnerability scans are carried out quarterly [S1].",
-      "answer_ms": 5271.2,
+      "answer": "Supervised financial institutions must ensure that internal vulnerability scans are carried out quarterly [S1].\n\n* SFIs shall ensure that internal vulnerability scans are carried out quarterly [S1].",
+      "answer_ms": 2913.6,
       "answer_facts_found": [
         true
       ],
@@ -222,14 +222,14 @@
         true,
         true
       ],
-      "search_ms": 1277.4,
+      "search_ms": 2112.6,
       "top_titles": [
         "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
         "Regulations for the Operations of Non-Security Virtual Assets in Nigeria",
         "Regulations for the Operations of Non-Security Virtual Assets in Nigeria"
       ],
-      "answer": "A stablecoin becomes designated as a Systemic Stablecoin when the Central Bank of Nigeria (the Bank) issues a notice in writing to the Licensed Issuer and any Licensee acting as its distribution partner, or when specific statutory thresholds or discretionary indicators are met [S2][S4].\n\n* The Bank **shall** designate a stablecoin as a Systemic Stablecoin where the naira-equivalent value of its circulating supply exceeds five hundred billion naira (₦500,000,000,000.00) on each day for thirty consecutive days [S2].\n* The Bank **shall** designate a stablecoin as a Systemic Stablecoin where it is held or used by more than five million (5,000,000) persons in Nigeria, as determined by the Bank on the basis of supervisory data [S2].\n* Separately, the Bank **may**, at its discretion, designate a Class 1 or Class 2 Stablecoin as a Systemic Stablecoin based on indicators including circulating supply or Nigeria-linked value; transaction volume and value; number and concentration of Nigerian users or wallet addresses; and the proportion of a stablecoin’s activity attributed to the Nigerian market [S4].",
-      "answer_ms": 2422.8,
+      "answer": "A stablecoin becomes a Systemic Stablecoin when the Central Bank of Nigeria (the Bank) designates it under Section 3.6 or 3.7 because it poses or potentially poses material systemic risk due to its scale, interconnectedness, or criticality to payment or financial-market infrastructure [S1][S2][S5]. \n\nSpecifically, the Bank **shall** designate a stablecoin as a Systemic Stablecoin under Section 3.6 when:\n* The naira-equivalent value of its circulating supply exceeds five hundred billion naira (₦500,000,000,000.00) on each day for thirty consecutive days [S2].\n* It is held or used by more than five million (5,000,000) persons in Nigeria, as determined by the Bank on the basis of supervisory data [S2].\n\nAdditionally, under Section 3.7, the Bank **may** at its discretion designate a Class 1 or Class 2 Stablecoin as a Systemic Stablecoin based on the following indicators:\n* Circulating supply or Nigeria-linked value [S5].\n* Transaction volume and value [S5].\n* Number and concentration of Nigerian users or wallet addresses [S5].\n* The proportion of a stablecoin’s activity attributed to the Nigerian market [S5].",
+      "answer_ms": 4706.3,
       "answer_facts_found": [
         true,
         true,
@@ -247,14 +247,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 3174.3,
+      "search_ms": 4892.9,
       "top_titles": [
         "Guidelines on Operations of Bank Accounts for Virtual Assets Service Providers (VASPs)",
         "Financial Stability Report June 2024",
         "Guidelines on Operations of Bank Accounts for Virtual Assets Service Providers (VASPs)"
       ],
-      "answer": "Yes, a financial institution may open an account for a Virtual Asset Service Provider (VASP), provided the account is designated for that purpose and opened in line with the requirements of the CBN guidelines [S1]. \n\nThe opening and operation of the account are subject to the following conditions:\n\n* The designated account shall only be opened with the approval of the senior management of the financial institution [S4].\n* The application must be supported by required documentation, including evidence of a valid licence issued by the Securities and Exchange Commission (SEC), certified true copies of CAC forms (CAC 2, 2.1, 3, and 7), a verifiable registered address, and a copy of the Certificate of Capital Importation (where applicable) [S4].\n* The application must include a valid means of identification, BVN, and home address of all directors, principal officers, and beneficial owners of the company [S4].\n* The entity must provide its AML, CFT, and CPF Policy, along with all other requirements of a corporate account in line with CBN ODD Regulations and any other requirements the CBN may impose [S4].\n* An account opened under these guidelines shall only be used for transactions on virtual/digital assets and not for any other purpose [S3].\n* No cash withdrawal shall be allowed from the account [S3].\n* No third-party cheque shall be cleared from the account [S3].\n* Except for the settlement of a virtual/digital assets transaction (which must be done through a transfer to another designated account), withdrawals shall be made only through a Managers’ Cheque or transfer to an account [S3].",
-      "answer_ms": 3192.0,
+      "answer": "Yes, a financial institution may open an account for a virtual/digital asset business, provided the account is designated for that purpose and opened in line with the CBN Guidelines [S1][S5]. \n\n* Financial institutions **shall not** open or permit the operation of any account to conduct the business of virtual/digital assets unless that account is designated for that purpose and opened in accordance with the *Guidelines on Operations of Bank Accounts for Virtual Assets Service Providers (VASPs)* [S1].\n* The designated account **shall** only be opened with the approval of the senior management of the financial institution [S5].\n* Any application for opening a designated account by a company providing virtual/digital asset services **must** be supported by required documentation, including evidence of a valid licence issued by the Securities and Exchange Commission (SEC) for the entity to engage in the business of VASP/DAX/DAO/P, corporate registration documents (such as memorandum and articles of association, Form CAC 2, Form CAC 2.1, Form CAC 3, and Form CAC 7), a verifiable registered address, a copy of the Certificate of Capital Importation (where applicable), valid identification, BVNs, and home addresses of all directors, principal officers, and beneficial owners, an AML, CFT and CPF Policy, and all other requirements of a corporate account in line with CBN CDD Regulations and any other requirement imposed by the CBN from time to time [S5].",
+      "answer_ms": 2144.5,
       "answer_facts_found": [
         true
       ],
@@ -271,14 +271,14 @@
         true,
         true
       ],
-      "search_ms": 4334.4,
+      "search_ms": 4027.8,
       "top_titles": [
         "Guidelines for Contactless Payments in Nigeria",
         "Guidelines for Contactless Payments in Nigeria",
         "Transaction Limits on Contactless Payments"
       ],
-      "answer": "The transaction limits for contactless payments in Nigeria are a maximum of N15,000 per transaction and a daily cumulative limit of N50,000 [S5]. Transactions exceeding these limits are considered higher-value contactless payments and require appropriate verification and authorisation [S5]. \n\n* The Bank determines appropriate transaction and daily cumulative limits for contactless payments from time to time, and stakeholders are permitted to set limits in line with the Bank’s limits [S1].\n* Stakeholders must implement a risk-based approach to setting volume and transaction limits based on KYC due diligence carried out during onboarding [S1].\n* Customers must be provided with a choice to specify limits for the value of transactions they perform, which shall not be higher than the maximum specified limits [S1]. \n* Customers wishing to perform transactions above the maximum limit must request in writing to the bank, provide indemnity reflecting the risks involved, and receive approval subject to internal risk management policies [S1].\n* Limits above the stipulated daily cumulative limit must be conducted using contact-based technology [S5].",
-      "answer_ms": 1029.8,
+      "answer": "The transaction limits for contactless payments through accounts and wallets in Nigeria are a maximum of **15,000** for a single transaction limit and **50,000** for the daily cumulative limit [S3][S6]. \n\n* The Bank shall determine appropriate transaction and daily cumulative limits for contactless payments from time to time, and stakeholders **shall** be permitted to set limits in line with the Bank's limits [S1].\n* Contactless payment transactions below the stipulated limits per transaction/day **may** not require customer authorisation (such as PIN, token, biometrics, etc.) [S1].\n* Higher-value contactless payments are transactions that exceed the stated limits and **shall** require appropriate verification and authorisation (such as PIN, mobile code, biometric identifier, etc.) [S1][S3][S6].\n* For higher-value transactions, existing KYC requirements and limits on electronic payment channels **shall** apply [S3][S6].\n* Limits above the stipulated daily cumulative limit **shall** be conducted using contact-based technology [S6].\n* Stakeholders **shall** provide customers with a choice to specify limits for the value of transactions that they would perform, and such limits **shall** not be higher than the maximum specified limits [S1].\n* Customers who wish to perform transactions above the maximum limit **must** request in writing to the bank and provide indemnity reflecting the risks involved, and the bank **shall** approve subject to its internal risk management policies [S1].\n* Note that earlier guidelines from 25 October 2022 [S2] have been superseded by the 27 June 2023 Guidelines for Contactless Payments in Nigeria and associated circular [S1][S3].",
+      "answer_ms": 2232.5,
       "answer_facts_found": [
         true,
         true
@@ -297,14 +297,14 @@
         true,
         true
       ],
-      "search_ms": 4582.5,
+      "search_ms": 3982.8,
       "top_titles": [
         "Operational Guidelines for Open Banking in Nigeria",
         "Operational Guidelines for Open Banking in Nigeria",
         "Circular on the Regulatory Framework on Open Banking in Nigeria"
       ],
-      "answer": "Metrics in open banking API performance reports must be grouped into three specific API categories [S1]. This requirement is set out in the currently in force *Operational Guidelines for Open Banking in Nigeria* (dated 08 March 2023, which supersedes the earlier 13 May 2022 guidelines) [S1][S2].\n\n* Registration APIs [S1]\n* Meta-Data APIs [S1]\n* Transact APIs [S1]",
-      "answer_ms": 1849.4,
+      "answer": "Open banking API performance reports must cover metrics grouped into three specific API categories: Registration, Meta-Data, and Transact APIs [S1].\n\n* APs and ACs **shall** provide monthly reports to respective ACs/APs indicating metrics grouped into these three categories [S1]. \n* *Note:* An earlier version of the guidelines dated 13 May 2022 contained the same requirement for APs to report to ACs [S2], but that document has been superseded by the Operational Guidelines dated 8 March 2023 [S1][S2].",
+      "answer_ms": 2483.8,
       "answer_facts_found": [
         true,
         true,
@@ -322,14 +322,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4773.2,
+      "search_ms": 4058.1,
       "top_titles": [
         "Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023",
         "Banking Supervision Annual Report- 2018",
         "Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023"
       ],
-      "answer": "The minimum capital requirement for a Payment Service Bank (PSB) is N5.00 billion or as may be prescribed by the CBN from time to time [S1][S3][S4]. \n\n* The minimum capital is stated as N5,000,000,000.00 (Five Billion Naira only) or such other amount that the CBN may prescribe from time to time [S4].\n* The requirement is also set at N5.00 billion in the Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023 [S1][S3].",
-      "answer_ms": 3991.3,
+      "answer": "The minimum capital requirement for a Payment Service Bank (PSB) is N5.00 billion, or as may be prescribed by the Central Bank of Nigeria (CBN) from time to time [S1][S3].\n\n* The current in-force requirement of N5.00 billion is set out in the Monetary, Credit, Foreign Trade and Exchange Policy Guidelines for Fiscal Years 2022/2023 [S1][S3] and referenced in the 2018 Banking Supervision Annual Report [S2].\n* An earlier requirement of ₦5,000,000,000.00 was established in the *Guidelines for Licensing and Regulation of Payment Service Banks in Nigeria* dated 01 November 2018, but that instrument has been **superseded** [S4][S6].",
+      "answer_ms": 3028.8,
       "answer_facts_found": [
         true
       ],
@@ -345,14 +345,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 5076.9,
+      "search_ms": 4399.1,
       "top_titles": [
         "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria",
         "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria",
         "Regulatory Framework for the Participation of Remittance Aggregators and Sub-Agents In Nigeria"
       ],
-      "answer": "Participants under the CBN framework for remittance aggregators and sub-agents comprise Principal IMTOs, Remittance Aggregators, and Sub-agents [S1]. \n\n* **Principal IMTOs**: International Money Transfer Operators duly licensed by the CBN [S1].\n* **Remittance Aggregators**: Entities authorised by the CBN to provide business-to-business connectivity and facilitate the routing of inward remittances from foreign Money Transfer Operators (MTOs) through Principal IMTOs [S1].\n* **Sub-agents**: Entities authorised by the CBN to originate inward remittance transactions outside Nigeria on behalf of Principal IMTOs [S1].\n* **Foreign MTOs**: Foreign MTOs not licensed by the CBN may also participate through approved partnership arrangements with authorised aggregators or sub-agents operating under the sponsorship of Principal IMTOs [S2].",
-      "answer_ms": 2599.0,
+      "answer": "Participants under the CBN framework for remittance aggregators and sub-agents shall comprise Principal IMTOs, Remittance Aggregators, and Sub-agents [S1].\n\n* **Principal IMTOs**: International Money Transfer Operators duly licensed by the CBN [S1].\n* **Remittance Aggregators**: Entities authorised by the CBN to provide business-to-business connectivity and facilitate the routing of inward remittances from foreign Money Transfer Operators (MTOs) through Principal IMTOs [S1].\n* **Sub-agents**: Entities authorised by the CBN to originate inward remittance transactions outside Nigeria on behalf of Principal IMTOs [S1].",
+      "answer_ms": 1637.2,
       "answer_facts_found": [
         true
       ],
@@ -368,14 +368,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 5564.7,
+      "search_ms": 5508.0,
       "top_titles": [
         "Circular to all Banks and Other Financial Institutions on Three Tiered KYC",
         "Circular to Banks and Other Financial Institutions",
         "Circular to all Banks and Other Financial Institutions on Three Tiered KYC"
       ],
-      "answer": "The maximum single deposit for a Tier 1 savings account is **N50,000**, following an upward review from the initial limit of N20,000 [S1][S2][S6].\n\n* **Current Limit:** The maximum single deposit amount is limited to **N50,000** [S2][S4][S6].\n* **Previous Limit:** Under the initial 2013 framework, the maximum single deposit amount was limited to **N20,000** [S1].",
-      "answer_ms": 4100.8,
+      "answer": "The maximum single deposit for a Tier 1 (Level 1) account is **N50,000**, following an upward revision by the Central Bank of Nigeria (CBN) in 2016 [S2][S4][S6]. \n\n* Initially, the 2013 CBN circular set the maximum single deposit limit at **N20,000** [S1].\n* The CBN reviewed and revised this limit upward to **N50,000** in its July 2016 circular (Ref: FPR/DIR/CIR/GEN/06/002), which superseded the single deposit limit in the January 2013 circular [S1][S2].\n* Subsequent frameworks, such as the September 2020 Framework for Advancing Women’s Financial Inclusion in Nigeria and sub-section 3.6(2)(l) of the July 2021 Supervisory Framework for Payment Service Banks, maintain the maximum single deposit limit at **N50,000** [S4][S6].",
+      "answer_ms": 4011.7,
       "answer_facts_found": [
         true
       ],
@@ -391,14 +391,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 5643.6,
+      "search_ms": 4859.8,
       "top_titles": [
         "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
         "Guidance Note on Anti-Money Laundering and Combating the Financing of Terrorism (AML/CFT) Regulations for Other Financial Institutions",
         "Revised CBN Anti-Money Laundering/Counter Terrorism Financing (AML/CFT) Regulation, 2009"
       ],
-      "answer": "Financial institutions must generally maintain customer and transaction records for at least five years under AML/CFT rules [S1][S2][S3][S4][S5][S6][S7][S8]. \n\n* **Transactions:** Records of domestic and international transactions **must** be maintained for at least five years following the completion of the transaction (or from the date of the last transaction), regardless of whether the account or business relationship is ongoing or terminated [S1][S3][S5][S6][S8]. \n* **Customer Identification and Account Files:** Records related to customer identification, account files, and business correspondence **must** be maintained for at least five years after the account or business relationship is terminated (or after the account is closed/becomes dormant) [S1][S4][S5][S7][S8]. \n* **Currency Transaction Reports (CTR):** A record of all CTRs **must** be maintained for a period of five years from the date of filing [S4].\n* **Verification Information:** Information and methods used to verify customer identity **must** be retained for five years after the record is made [S4].\n* **Longer Retention:** Financial institutions **may** be ordered or requested by the CBN and NFIU to maintain some records for longer periods on a case-by-case basis [S1][S3][S6][S7][S8].",
-      "answer_ms": 4733.2,
+      "answer": "Financial institutions must generally maintain customer and transaction records for at least five years under AML/CFT rules [S1][S2][S3][S4][S5][S6][S7][S8]. \n\n* **Transactions:** Records of domestic and international transactions **must** be maintained for at least five years following the completion of the transaction (or from the date of the last transaction), regardless of whether the account or business relationship is ongoing or terminated [S1][S3][S5][S6][S8].\n* **Customer Identification and Account Files:** Records of customer identification, account files, and business correspondence **must** be maintained for at least five years following the termination of an account or business relationship [S5][S7][S8]. For loan, deposit, or trust accounts, identifying information **must** be maintained for five years after the account is closed [S1][S4], or in the case of credit card accounts, five years after the account becomes closed or dormant [S4].\n* **Currency Transaction Reports (CTR):** A financial institution **must** maintain a record of all CTRs for a period of five years from the date of filing [S4].\n* **Verification Information:** Information relied upon, methods used to verify identity, and resolution of discrepancies **must** be retained for a period of five years after the record is made [S4].\n* **Extensions:** Financial institutions **may** be ordered or requested by the CBN and NFIU to maintain certain records for longer periods on a case-by-case basis [S1][S3][S6][S7][S8].",
+      "answer_ms": 9380.7,
       "answer_facts_found": [
         true
       ],
@@ -415,14 +415,14 @@
         true,
         true
       ],
-      "search_ms": 5532.2,
+      "search_ms": 5451.1,
       "top_titles": [
         "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)",
         "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)",
         "Implementation of Sanctions Designations – NIGSAC and OFAC (E.O. 13224, As Amended)"
       ],
-      "answer": "Under the CBN circular on NIGSAC and OFAC sanctions designations, financial institutions must immediately screen parties and transactions, freeze assets without delay, prohibit dealings, meet strict reporting requirements, enhance monitoring, and conduct a lookback review [S1][S2].\n\n* **Screening and Identification**: Immediately screen existing customers, accounts, beneficial owners, and incoming and outgoing transactions against updated sanctions lists [S1].\n* **Immediate Asset Freezing**: Identify and immediately freeze, without prior notice, all funds, assets, and economic resources belonging to, owned, held, or controlled directly or indirectly by designated persons and entities, including those owned 50 percent or more [S1].\n* **Prohibition of Dealings**: Ensure that no funds, financial services, or economic resources are made available, directly or indirectly, to or for the benefit of designated persons or entities [S1].\n* **Reporting Obligations**: File Suspicious Transaction Reports (STRs) immediately with the NFIU for any confirmed or attempted matches, and submit a report to the CBN within **48 hours** of the circular covering match status, affected accounts, amounts frozen or restricted, and actions taken (nil returns are mandatory if no matches are found) [S1].\n* **Enhanced Monitoring**: Intensify monitoring for terrorism financing indicators, including structuring and rapid movement of funds, the use of MSBs, BDCs, and informal channels, and transactions involving high-risk jurisdictions [S1][S2].\n* **Lookback Review**: Conduct a comprehensive retrospective review to identify past or attempted transactions or relationships linked to designated parties [S2].\n* **Compliance**: Ensure all submissions are accurate, complete, and verifiable, as false or misleading information constitutes a regulatory violation attracting sanctions under BOFIA 2020 [S2].",
-      "answer_ms": 6777.5,
+      "answer": "Under the CBN circular on NIGSAC and OFAC sanctions designations (Ref: CMD/FCS/PUB/CIR/002/011), financial institutions are required to implement the following mandatory measures:\n\n* **Screening and Identification:** Immediately screen existing customers and accounts, beneficial owners, and incoming and outgoing transactions against updated sanctions lists, including known aliases and identifiers [S1].\n* **Immediate Asset Freezing:** Identify and immediately freeze, without prior notice, all funds, assets, and economic resources belonging to, owned, held, or controlled (directly or indirectly) by designated persons and entities, including those owned 50 percent or more individually or collectively [S1].\n* **Prohibition of Dealings:** Ensure no funds, financial services, or economic resources are made available, directly or indirectly, to or for the benefit of designated persons or entities [S1].\n* **Reporting Obligations:** File Suspicious Transaction Reports (STRs) immediately with the NFIU for any confirmed or attempted matches, and submit a report to the CBN within 48 hours of the circular regarding match status (positive or negative), details of affected accounts, amounts frozen/restricted, and actions taken (with mandatory nil returns where no matches are found) [S1].\n* **Enhanced Monitoring:** Intensify monitoring for terrorism financing indicators, such as structuring and rapid movement of funds, the use of MSBs/BDCs and informal channels, and transactions involving high-risk jurisdictions [S1].\n* **Lookback Review:** Conduct a comprehensive retrospective review to identify past or attempted transactions or relationships linked to designated parties [S2].",
+      "answer_ms": 6220.1,
       "answer_facts_found": [
         true,
         true
@@ -439,14 +439,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 4453.9,
+      "search_ms": 4505.1,
       "top_titles": [
         "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
         "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011",
         "Central Bank Of Nigeria’s Anti-Money Laundering/Combating The Financing Of Terrorism (AML/CFT)Risk Based Supervision (RBS) Framework, 2011"
       ],
-      "answer": "Financial institutions must respond to customers’ enquiries or requests within five (5) working days of receiving them [S4].\n\n* Financial institutions **must** respond to customers’ enquiries/requests within five (5) working days of receiving the enquiries/requests [S4].",
-      "answer_ms": 1421.2,
+      "answer": "A financial institution must respond to a customer's enquiries or requests within five (5) working days of receiving them [S4].\n\n* **Regulatory Instrument:** CBN Consumer Protection Regulations (published 22 December 2019, in force) [S4].\n* **Requirement:** Financial institutions shall \"Respond to customers’ enquiries/requests within five (5) working days of receiving the enquiries/requests\" [S4].",
+      "answer_ms": 5495.1,
       "answer_facts_found": [
         true
       ],
@@ -463,14 +463,14 @@
         true,
         true
       ],
-      "search_ms": 5325.3,
+      "search_ms": 5446.3,
       "top_titles": [
         "CBN Consumer Protection Regulations",
         "RSSF Revised Guidelines May 2017",
         "Circular to All Non-Interest Financial Institutions (NIFIs)"
       ],
-      "answer": "Deposit money banks **shall** notify consumers within 3 days from the first day of default that a default charge would be applied on the account after 7 days from the date the obligation becomes due [S1].\n\n* **Notification Period:** Within 3 days from the first day of default [S1].\n* **Medium:** Through the agreed medium [S1].\n* **Application Timing:** After 7 days from the date the obligation becomes due [S1].",
-      "answer_ms": 3458.8,
+      "answer": "Deposit money banks must notify consumers within 3 days from the first day of default, through the agreed medium, that a default charge will be applied on the account after 7 days from the date the obligation becomes due [S1].\n\n* **Timing of notification:** Within 3 days from the first day of default [S1].\n* **Application of charge:** The default charge will be applied after 7 days from the date the obligation becomes due [S1].",
+      "answer_ms": 4180.5,
       "answer_facts_found": [
         true,
         true
@@ -487,14 +487,14 @@
       "evidence_found": [
         true
       ],
-      "search_ms": 3497.4,
+      "search_ms": 4588.1,
       "top_titles": [
         "Revised Regulatory Framework For Bank Verification Number (BVN) Operations And Watch-List For The Nigerian Banking Industry",
         "Revised Regulatory Framework For Bank Verification Number (BVN) Operations And Watch-List For The Nigerian Banking Industry",
         "Revised Regulatory Framework For Bank Verification Number (BVN) Operations And Watch-List For The Nigerian Banking Industry"
       ],
-      "answer": "The BVN watch-list is a database of bank customers identified by their Bank Verification Numbers (BVNs) who have been involved in confirmed cases of breaches or fraudulent activities within the Nigerian banking industry [S1][S3][S5]. \n\n* The watch-list is maintained for the banking industry and contains the BVN records of individuals confirmed to be involved in breaches outlined within the framework [S1].\n* It was established to address increasing incidences of fraud and to enhance public confidence in the banking industry [S3].\n* Financial institutions are also mandated to establish and maintain a temporary watch-list for BVNs implicated in suspected fraudulent transactions reported by a financial institution, where a BVN may remain for a maximum period of twenty-four (24) hours while the owner is contacted for clarification [S9].",
-      "answer_ms": 1705.4,
+      "answer": "The BVN watch-list is a database maintained for the Nigerian banking industry that contains Bank Verification Number (BVN) records of individuals and customers who have been confirmed to be involved in breaches, fraudulent activities, or confirmed fraudulent transactions as outlined within the governing framework [S1][S3][S4][S6].\n\n* The watch-list is a guide for operations in the financial system and is operated without prejudice to existing laws [S3][S4].\n* It was established to address the increasing incidence of frauds and to enhance public confidence in the banking industry [S3][S4].\n* Participants must adhere to specific procedures to determine the nature of a breach upon receiving an alleged report, including investigating it within one (1) month [S1][S2].\n* Financial institutions are also mandated to establish and maintain a temporary watch-list for BVNs implicated in suspected fraudulent transactions reported by a financial institution, where a BVN may remain for a maximum period of twenty-four (24) hours while the owner is contacted for clarification [S8].",
+      "answer_ms": 5103.9,
       "answer_facts_found": [
         true
       ],
@@ -508,14 +508,14 @@
       "question": "How many hours does Kenya's Data Protection Act give to report a breach?",
       "first_relevant_rank": null,
       "evidence_found": [],
-      "search_ms": 4565.2,
+      "search_ms": 5213.5,
       "top_titles": [
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
         "Nigeria Data Protection Act General Application and Implementation Directive (GAID) 2025",
         "Nigeria Data Protection Act, 2023"
       ],
       "answer": "The CBN and NDPC publications in this library do not answer that question.\n\nIt may fall outside what these two regulators publish, or the documents may use different terms. Try the regulator's own wording, or narrow the question to one issuer or instrument. The closest passages found are listed below so you can judge for yourself.",
-      "answer_ms": 1748.0,
+      "answer_ms": 937.9,
       "answer_facts_found": [],
       "refused": true,
       "invalid_citations": [],
@@ -527,14 +527,14 @@
       "question": "What is a good recipe for jollof rice?",
       "first_relevant_rank": null,
       "evidence_found": [],
-      "search_ms": 4360.5,
+      "search_ms": 4598.9,
       "top_titles": [
         "Circular to All Non-Interest Financial Institutions (NIFIs)",
         "Fiscal Policy Measures 2013",
         "Financial Stability Report June 2020"
       ],
       "answer": "The CBN and NDPC publications in this library do not answer that question.\n\nIt may fall outside what these two regulators publish, or the documents may use different terms. Try the regulator's own wording, or narrow the question to one issuer or instrument. The closest passages found are listed below so you can judge for yourself.",
-      "answer_ms": 1028.1,
+      "answer_ms": 1305.4,
       "answer_facts_found": [],
       "refused": true,
       "invalid_citations": [],
@@ -546,14 +546,14 @@
       "question": "Who won the 2022 FIFA World Cup?",
       "first_relevant_rank": null,
       "evidence_found": [],
-      "search_ms": 4053.4,
+      "search_ms": 4271.8,
       "top_titles": [
         "Financial Stability Report December 2024",
         "Financial Stability Report June 2024",
         "Financial Stability Report December 2022"
       ],
       "answer": "The CBN and NDPC publications in this library do not answer that question.\n\nIt may fall outside what these two regulators publish, or the documents may use different terms. Try the regulator's own wording, or narrow the question to one issuer or instrument. The closest passages found are listed below so you can judge for yourself.",
-      "answer_ms": 926.7,
+      "answer_ms": 856.2,
       "answer_facts_found": [],
       "refused": true,
       "invalid_citations": [],

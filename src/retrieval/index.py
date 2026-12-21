@@ -10,9 +10,8 @@ The database is the source of truth; this is a read-optimised copy of it:
 A search fuses the two candidate lists with Reciprocal Rank Fusion, removes
 duplicate passages (the CBN often posts one circular under several links),
 lets a cross-encoder put the shortlist in order, demotes superseded documents
-and exposure drafts, and limits how many passages one document may contribute
-while others have something to offer, so an answer can draw on several
-instruments.
+and exposure drafts, and marks down a document's further passages once it has
+contributed a few, so an answer can draw on several instruments.
 
 At roughly 60,000 passages the whole index is a few hundred megabytes and a
 search takes tens of milliseconds before reranking; the cross-encoder
@@ -50,6 +49,11 @@ logger = logging.getLogger(__name__)
 STATUS_PENALTY = {"superseded": 2.0, "exposure_draft": 1.0, "delisted": 0.5}
 #: The same penalties as multipliers, for fused scores when no reranker runs.
 STATUS_FACTOR = {"superseded": 0.75, "exposure_draft": 0.85, "delisted": 0.95}
+
+#: Mark-down for each passage a document has beyond the preferred number: off
+#: the reranker's score, or as a multiplier of the fused score without one.
+_CROWDING_PENALTY = 2.0
+_CROWDING_FACTOR = 0.8
 
 #: A passage ending like this was cut in the middle of a list or a sentence
 #: whose substance is in the next one.
@@ -461,8 +465,8 @@ class CorpusIndex:
             reranker: Cross-encoder for the final ordering, if any.
             rerank_candidates: How many fused candidates the reranker sees.
             rrf_k: Rank-fusion damping constant.
-            max_per_document: Passages one document may take while others still
-                have something to offer (0 = no limit).
+            max_per_document: Passages one document may take before its further
+                ones are marked down in favour of others (0 = no limit).
             complete_clauses: Also return the passage that follows one ending
                 mid-clause ("... where:"), in addition to ``top_k``.
 
@@ -495,7 +499,9 @@ class CorpusIndex:
         seen_text: set[int] = set()
         per_doc: dict[int, int] = {}
         pool = rerank_candidates if reranker is not None else max(top_k * 3, top_k)
-        pre_cap = max_per_document * 2 if max_per_document else 0
+        if filters is not None and filters.document_ids:
+            max_per_document = 0  # the reader chose the documents
+        pre_cap = max_per_document * 4 if max_per_document else 0
         for idx, score in fused:
             key = int(self._text_keys[idx])
             if key in seen_text:
@@ -527,19 +533,22 @@ class CorpusIndex:
                 results.append((idx, fused_score * STATUS_FACTOR.get(status, 1.0), None))
         results.sort(key=lambda r: -r[1])
 
-        # Spread the results over several documents, but when the rest have
-        # nothing to offer let one regulation fill the slots left over.
-        within_cap: list[tuple[int, float, float | None]] = []
-        over_cap: list[tuple[int, float, float | None]] = []
+        # Prefer a spread of documents, but not at any price: each passage past
+        # the limit is marked down, so it still beats an irrelevant one from
+        # elsewhere. A question about one regulation is answered from it.
+        adjusted: list[tuple[float, tuple[int, float, float | None]]] = []
         taken: dict[int, int] = {}
         for result in results:
             doc = int(self.doc_index[result[0]])
-            if max_per_document and taken.get(doc, 0) >= max_per_document:
-                over_cap.append(result)
-                continue
             taken[doc] = taken.get(doc, 0) + 1
-            within_cap.append(result)
-        selected = (within_cap + over_cap)[:top_k]
+            excess = max(0, taken[doc] - max_per_document) if max_per_document else 0
+            if reranked:
+                rank = result[1] - _CROWDING_PENALTY * excess
+            else:
+                rank = result[1] * _CROWDING_FACTOR**excess
+            adjusted.append((rank, result))
+        adjusted.sort(key=lambda item: -item[0])
+        selected = [result for _, result in adjusted[:top_k]]
         selected.sort(key=lambda r: -r[1])
         if complete_clauses:
             selected = self._with_continuations(selected)

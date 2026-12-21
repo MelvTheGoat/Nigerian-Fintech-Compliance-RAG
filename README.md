@@ -314,8 +314,8 @@ corpus (1,720 documents, 39,111 passages), with the default Gemini model:
 That is a small set with known answers: a check that the system works, not a
 promise about every question. Read the linked source before acting.
 
-Search took about 4.8 seconds per question (median, 4 CPUs), most of it the
-reranker, and the answer another 2.7. Lower `RERANK_CANDIDATES` or set
+Search took about 5 seconds per question (median, 4 CPUs), most of it the
+reranker, and the answer another 3. Lower `RERANK_CANDIDATES` or set
 `ENABLE_RERANKER=0` if speed matters more. On a free API key, add
 `--per-minute 12` when grading answers.
 

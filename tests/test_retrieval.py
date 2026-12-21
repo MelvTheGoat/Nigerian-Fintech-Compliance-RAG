@@ -143,6 +143,42 @@ def test_unused_slots_go_to_the_document_that_has_the_answer() -> None:
     assert scores == sorted(scores, reverse=True)
 
 
+class _FixedReranker:
+    """Scores a passage by the number written in it."""
+
+    model_name = "fixed"
+
+    def score(self, query: str, passages: list[str]) -> list[float]:
+        return [float(p.rsplit("score ", 1)[1]) for p in passages]
+
+
+def test_a_relevant_clause_beats_filler_from_other_documents() -> None:
+    index = _index_of(
+        [f"Systemic stablecoin rule score {n}" for n in (6, 5, 4, 3)],
+        ["Systemic risk in stablecoin markets score 2.5"],
+        ["A stablecoin mentioned in passing, systemic score -7"],
+    )
+    results = index.search(
+        "systemic stablecoin",
+        None,
+        top_k=5,
+        max_per_document=2,
+        reranker=_FixedReranker(),
+    )
+    assert _ids(results) == ["doc0::0000", "doc0::0001", "doc0::0002", "doc0::0003", "doc1::0000"]
+    three = index.search(
+        "systemic stablecoin", None, top_k=3, max_per_document=2, reranker=_FixedReranker()
+    )
+    assert _ids(three) == ["doc0::0000", "doc0::0001", "doc1::0000"]  # a close rival still gets in
+
+
+def test_asking_within_one_document_uses_all_of_it() -> None:
+    index = _index_of([f"Stablecoin rule number {n}." for n in range(20)], ["Stablecoin news."])
+    within = SearchFilters(document_ids=["doc0"])
+    results = index.search("stablecoin rule", None, top_k=15, max_per_document=1, filters=within)
+    assert len(results) == 15
+
+
 def test_a_clause_cut_before_its_list_is_completed() -> None:
     index = _index_of(
         [
