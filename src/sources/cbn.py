@@ -122,6 +122,18 @@ _NOISE = re.compile(
 #: "Guidelines on the Operations of the ... Auction System".
 _ALWAYS_KEEP = re.compile(r"guideline|framework|regulation|policy|manual|code of", re.I)
 
+#: Publications still in force in part, and what a later one changed. The listings
+#: do not say so, and the old figures read as current. They are identified by date
+#: and reference number, because the CBN has used some numbers more than once.
+_TIER_LIMITS_REVIEWED = (
+    "The deposit, balance and mobile limits for Tier 1 and Tier 2 (Levels 1 and 2) in this "
+    "document were replaced by circular FPR/DIR/CIR/GEN/06/002 of July 2016."
+)
+LATER_CHANGES: dict[tuple[str, str], str] = {
+    ("2013-01-23", "FPD/DIR/CIR/GEN/02/001"): _TIER_LIMITS_REVIEWED,
+    ("2014-02-28", "FPR/DIR/GEN/CIR/01/004"): _TIER_LIMITS_REVIEWED,
+}
+
 #: Feeds that are mostly reports; only rule-making instruments are taken from them.
 _INSTRUMENTS_ONLY_FEEDS = {"GetMicrofinanceReports"}
 
@@ -232,13 +244,14 @@ class CBNSource:
                     continue
                 reference = re.sub(r"\s+", " ", str(record.get("refNo") or "")).strip()
                 doc_type = classify_doc_type(title)
+                published = parse_day_first_date(str(record.get("documentDate") or ""))
                 status, note = _status_for(title, doc_type)
                 by_url[key] = DiscoveredDocument(
                     source=self.name,
                     issuer="CBN",
                     url=url,
                     title=title,
-                    published_date=parse_day_first_date(str(record.get("documentDate") or "")),
+                    published_date=published,
                     reference=reference,
                     category=category or _reference_category(reference),
                     doc_type=doc_type,
@@ -247,7 +260,7 @@ class CBNSource:
                     media_type="pdf",
                     version_hint=str(record.get("filesize") or "").strip(),
                     status=status,
-                    status_note=note,
+                    status_note=note or LATER_CHANGES.get((str(published), reference), ""),
                 )
 
         if feed_failures == len(self.feeds):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Iterator
 from datetime import date
 
@@ -97,3 +98,29 @@ def test_a_question_is_declined_only_when_two_models_agree(index_manager: IndexM
 
     agreed = _TwoMinds(INSUFFICIENT_CONTEXT_MARKER)
     assert AnswerEngine(index_manager, agreed).answer(question).is_refusal
+
+
+def test_a_refusal_nobody_could_confirm_is_reported_as_a_failure(
+    index_manager: IndexManager,
+) -> None:
+    class Alone(_TwoMinds):
+        def stream(
+            self, system_prompt: str, user_prompt: str, second_look: bool = False
+        ) -> Iterator[str]:
+            if second_look:
+                raise ProviderError("down", "Please ask again.")
+            yield INSUFFICIENT_CONTEXT_MARKER
+
+    answer = AnswerEngine(index_manager, Alone("")).answer("Who must register?")
+    assert not answer.is_refusal
+    assert answer.error == "Please ask again."
+
+
+def test_what_changed_a_document_is_shown_to_the_model_even_when_it_is_in_force(
+    index_manager: IndexManager,
+) -> None:
+    passage = index_manager.search("Tier 1 limit", top_k=1)[0]
+    chunk = dataclasses.replace(passage.chunk, status="active", status_note="Limits replaced.")
+    prompt = build_user_prompt("Tier 1?", [dataclasses.replace(passage, chunk=chunk)])
+    assert "Status: in force" in prompt
+    assert "(Note: Limits replaced.)" in prompt

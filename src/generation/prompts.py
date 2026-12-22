@@ -75,7 +75,8 @@ binding instrument generally prevails: say which one and give both dates. Limits
 and deadlines are often reviewed: never state an older figure as the current rule when a \
 newer passage reviews that kind of figure, even under a slightly different name. Lead with \
 the newer figure, and mention the older one, if at all, as the earlier figure with its \
-date. Say plainly \
+date. A note under a passage header says what has changed since: figures it calls \
+replaced are no longer the rule. Say plainly \
 when a cited document is an exposure draft (not yet in force) or has been superseded. \
 Name the instrument and clause the reader should look up (for example "Clause 3.6 of \
 the Regulations for the Operations of Non-Security Virtual Assets").
@@ -156,7 +157,7 @@ def format_context_block(marker: str, passage: RetrievedPassage) -> str:
         f"{chunk.pages_label}"
     )
     lines = [header]
-    if chunk.status_note and chunk.status != "active":
+    if chunk.status_note:
         lines.append(f"(Note: {chunk.status_note})")
     lines.append(chunk.text)
     return "\n".join(lines)

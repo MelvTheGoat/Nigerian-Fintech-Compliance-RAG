@@ -844,6 +844,9 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 "available": not isinstance(services.provider, UnavailableProvider),
                 "provider": services.provider.name,
                 "model": services.provider.model,
+                "models": services.provider.availability()
+                if isinstance(services.provider, OpenAICompatibleProvider)
+                else [],
             },
             "disclaimer": DISCLAIMER,
             "example_questions": EXAMPLE_QUESTIONS,

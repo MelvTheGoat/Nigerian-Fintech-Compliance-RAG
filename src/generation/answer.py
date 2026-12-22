@@ -155,7 +155,9 @@ class AnswerEngine:
         is the question declined.
 
         Raises:
-            ProviderError: Propagated from the provider.
+            ProviderError: Propagated from the provider, also when nobody could
+                give the second opinion: a wrong "the library does not say" is
+                worse than none.
         """
         system_prompt = build_system_prompt()
         user_prompt = build_user_prompt(prepared.question, prepared.passages, prepared.history)
@@ -165,11 +167,7 @@ class AnswerEngine:
             yield delta
         if INSUFFICIENT_CONTEXT_MARKER not in text or not prepared.passages:
             return
-        try:
-            second = collect(self.provider.stream(system_prompt, user_prompt, second_look=True))
-        except ProviderError as exc:
-            logger.info("no second opinion on a refusal: %s", exc)
-            return
+        second = collect(self.provider.stream(system_prompt, user_prompt, second_look=True))
         if INSUFFICIENT_CONTEXT_MARKER not in second:
             yield RESTART
             yield second

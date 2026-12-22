@@ -182,7 +182,7 @@ function renderSources(turn, sources) {
           h("span", { class: "source-title" }, doc.title, statusBadge(doc.status)),
           h("span", { class: "source-meta", text: sourceMeta(source) }),
           source.section ? h("span", { class: "source-meta", text: source.section }) : null,
-          doc.status !== "active" && doc.status_note ? h("span", { class: "source-meta", text: doc.status_note }) : null,
+          doc.status_note ? h("span", { class: "source-meta", text: doc.status_note }) : null,
         ),
       ),
       h("div", { class: "source-text", text: source.text }),
@@ -459,7 +459,7 @@ async function openDocument(id) {
     superseded: "This document has been replaced.",
     exposure_draft: "This is an exposure draft, published for comment. It is not yet binding.",
     delisted: "The regulator no longer lists this document on its website.",
-  }[doc.status];
+  }[doc.status] || (doc.status_note ? "Part of this document has changed." : "");
 
   body.replaceChildren(...[
     h("p", { class: "doc-kicker", text: `${doc.issuer} · ${typeLabel(doc.doc_type)}` }),

@@ -358,6 +358,12 @@ build. Check the updater's logs, or `GET /api/sync/status`.
 **The site says written answers are switched off.** The server was started
 without `LLM_API_KEY`. Add it to the environment and restart.
 
+**The site says the daily limit for written answers has been reached.** The
+free allowance of every model is used up. Google resets it at midnight Pacific
+time, 8 or 9 in the morning in Nigeria. `/api/meta` lists the models and how
+long each is being left alone. For a higher limit, turn on billing for the
+key's project in Google AI Studio.
+
 **Answers say the language model is unavailable.** `LLM_API_KEY` is
 wrong, the provider is rate-limiting, or it has withdrawn the model. Search
 and sources still work. The API logs say which; for a withdrawn model, set

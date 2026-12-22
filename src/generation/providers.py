@@ -245,6 +245,12 @@ class OpenAICompatibleProvider:
         except _InterruptedError as exc:
             raise ProviderError(f"{self.name}: {exc}") from exc
 
+    def availability(self) -> list[dict[str, Any]]:
+        """Each model, and for how long its used-up quota keeps it out of use."""
+        now = time.monotonic()
+        rests = {model: max(0.0, self._resting.get(model, 0.0) - now) for model in self.models}
+        return [{"model": model, "resting_seconds": round(rests[model])} for model in self.models]
+
     def hurried(self, give_up_after: float) -> OpenAICompatibleProvider:
         """The same provider, for work not worth waiting for past a time limit.
 

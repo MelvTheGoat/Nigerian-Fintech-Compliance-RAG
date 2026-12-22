@@ -256,6 +256,9 @@ def test_a_model_over_its_quota_is_left_alone_for_a_while() -> None:
     for _ in range(3):
         assert "".join(client.stream("s", "u")) == "Answer [S1]."
     assert asked == ["main", "spare", "spare", "spare"]
+    main, spare = client.availability()
+    assert main["model"] == "main" and main["resting_seconds"] > 60
+    assert spare == {"model": "spare", "resting_seconds": 0}
 
 
 @pytest.mark.parametrize(

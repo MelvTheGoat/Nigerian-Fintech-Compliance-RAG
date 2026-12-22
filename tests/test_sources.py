@@ -90,6 +90,24 @@ def test_cbn_lists_in_scope_pdfs_with_metadata() -> None:
     assert draft.url.startswith("https://www.cbn.gov.ng/out/2023/ccd/")
 
 
+def test_cbn_notes_what_later_changed_a_circular() -> None:
+    def handle(_request: httpx.Request) -> httpx.Response:
+        shared = {"refNo": "FPR/DIR/GEN/CIR/01/004", "title": "Circular to all Banks"}
+        return httpx.Response(
+            200,
+            json=[
+                {**shared, "link": "/Out/2014/a.pdf", "documentDate": "28/02/2014"},
+                {**shared, "link": "/Out/2015/b.pdf", "documentDate": "11/03/2015"},
+            ],
+        )
+
+    with _client(handle) as client:
+        reviewed, other = _cbn(["GetPSMDCirculars"]).discover(client)
+    assert reviewed.status == "active"
+    assert "FPR/DIR/CIR/GEN/06/002 of July 2016" in reviewed.status_note
+    assert other.status_note == ""  # the number was used twice
+
+
 def test_cbn_marks_a_listing_with_a_failed_feed_as_partial() -> None:
     source = _cbn(["GetPSMDGuidelines", "GetPSMDCirculars"])
     with _client(_cbn_handler({"GetPSMDCirculars"})) as client:
