@@ -1,0 +1,16 @@
+# Runtime dependencies of the small image (Dockerfile.light): it serves the
+# published library and neither collects nor embeds documents. Keep versions
+# in step with requirements.txt.
+
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+SQLAlchemy==2.1.10
+httpx==0.29.0
+numpy==2.5.5
+onnxruntime==1.32.0
+tokenizers==0.23.3
+bm25s==0.3.17
+py_rust_stemmers==0.1.8
+python-dotenv==1.2.4

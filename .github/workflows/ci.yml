@@ -116,3 +116,43 @@ jobs:
             docker tag app:ci "$image:$tag"
             docker push --quiet "$image:$tag"
           done
+
+  # The small image (Dockerfile.light), tested within the limits of the free
+  # hosts it is for: 512 MB of memory and a tenth of a processor.
+  light:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: quality
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: |
+          docker build -f Dockerfile.light -t light:ci \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+
+      - name: Run it like a free host
+        run: |
+          docker run -d --name light -p 10000:10000 --memory 512m --memory-swap 512m --cpus 0.1 \
+            -e PORT=10000 -e LLM_PROVIDER=stub light:ci
+          for i in $(seq 1 100); do curl -fsS -m 5 localhost:10000/api/ready && break; sleep 3; done
+          curl -fsS localhost:10000/api/ready
+          curl -fsS localhost:10000/ | grep -qi "rulebook"
+          curl -fsS localhost:10000/api/search -H 'Content-Type: application/json' \
+            -d '{"query": "deadline for reporting a personal data breach"}' | grep -q "72"
+          docker stats --no-stream light
+
+      - name: Logs
+        if: failure()
+        run: docker logs light
+
+      - name: Publish to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.repository_owner }}" --password-stdin
+          docker tag light:ci "ghcr.io/${GITHUB_REPOSITORY,,}:light"
+          docker push --quiet "ghcr.io/${GITHUB_REPOSITORY,,}:light"

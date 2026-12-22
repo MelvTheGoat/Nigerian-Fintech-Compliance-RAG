@@ -1,0 +1,42 @@
+# The site for hosts with 512 MB of memory, such as Render's free plan.
+#
+#   docker build -f Dockerfile.light -t ng-compliance:light .
+#   docker run -p 8000:8000 --memory 512m -e LLM_API_KEY=your-key ng-compliance:light
+#
+# It serves the same published library. Two things are done differently to
+# save memory: questions are embedded with an 8-bit copy of the same model,
+# and the language model, not a local one, puts the results in order.
+
+FROM python:3.12-slim AS model
+WORKDIR /build
+RUN pip install --no-cache-dir onnx==1.24.0 onnxruntime==1.32.0 numpy==2.5.5 huggingface_hub==2.8.0
+COPY src/retrieval/compress.py .
+RUN python compress.py /model
+
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MALLOC_ARENA_MAX=2 \
+    LIBRARY_MODE=published \
+    EMBEDDING_BACKEND=compact \
+    COMPACT_MODEL_DIR=/app/model \
+    EMBEDDING_THREADS=1 \
+    RERANKER_BACKEND=llm \
+    LLM_PROVIDER=gemini \
+    DATA_DIR=/app/data \
+    PORT=8000
+
+WORKDIR /app
+COPY requirements-light.txt .
+RUN pip install -r requirements-light.txt \
+    && useradd --create-home --uid 10001 app \
+    && mkdir -p /app/data && chown app:app /app/data
+COPY --from=model /model ./model
+COPY src ./src
+COPY web ./web
+# Compiled now, so that a slow processor does not do it on every start.
+RUN python -m compileall -q src
+USER app
+
+EXPOSE 8000
+CMD ["python", "-m", "src.cli", "serve"]

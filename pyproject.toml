@@ -30,7 +30,9 @@ exclude = "^(\\.venv|data|web)/"
 module = [
     "bm25s.*",
     "fastembed.*",
+    "onnx.*",
     "onnxruntime.*",
+    "tokenizers.*",
     "pypdfium2.*",
     "pytesseract.*",
     "py_rust_stemmers.*",

@@ -18,6 +18,31 @@ its own PostgreSQL.
 
 ---
 
+## Free and simplest: Render
+
+[Render](https://render.com) runs a small version of the image on its free
+plan (512 MB of memory). It searches the same library. To fit, the language
+model puts the search results in order instead of a second model on the
+server; [`eval/RESULTS.md`](eval/RESULTS.md) compares the two.
+
+1. On <https://dashboard.render.com>, choose **New → Web Service → Existing
+   Image** and enter
+   `ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:light`
+2. Choose the **Free** plan.
+3. Add one environment variable, `LLM_API_KEY`, with your Gemini key.
+4. Deploy.
+
+The library is always the latest published one: the site loads it on every
+start. For a new version of the *code*, choose **Manual Deploy → Deploy latest
+reference**.
+
+A free site sleeps after 15 minutes without visitors, and the next one waits
+while it starts: a minute or two. Each question makes two requests to the
+language model, so a free key's limits are reached twice as fast. When it is
+too busy to rank, the site uses the plain search order for that question.
+
+---
+
 ## Free: Modal
 
 The full service, with the same models and answers as any other deployment.

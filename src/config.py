@@ -108,6 +108,13 @@ class Settings:
     )
     embedding_batch_size: int = field(default_factory=lambda: _env_int("EMBEDDING_BATCH_SIZE", 32))
     embedding_threads: int = field(default_factory=lambda: _env_int("EMBEDDING_THREADS", 0))
+    #: Folder of the small model that ``EMBEDDING_BACKEND=compact`` runs.
+    compact_model_dir: Path = field(
+        default_factory=lambda: _resolve(_env("COMPACT_MODEL_DIR", ".cache/compact"))
+    )
+    #: ``local`` runs the cross-encoder here; ``llm`` asks the language model,
+    #: which needs no memory and one more request per question.
+    reranker_backend: str = field(default_factory=lambda: _env("RERANKER_BACKEND", "local").lower())
     enable_reranker: bool = field(default_factory=lambda: _env_bool("ENABLE_RERANKER", True))
     reranker_model: str = field(
         default_factory=lambda: _env("RERANKER_MODEL", "BAAI/bge-reranker-base")

@@ -56,7 +56,7 @@ from src.guardrails.pii import redact_pii
 from src.retrieval.embedder import Embedder, build_embedder
 from src.retrieval.index import RetrievedPassage
 from src.retrieval.manager import IndexManager
-from src.retrieval.rerank import build_reranker
+from src.retrieval.rerank import LanguageModelReranker, Reranker, build_reranker
 from src.sync.pipeline import SyncAlreadyRunningError, SyncPipeline
 from src.sync.published import PublishedLibrary, describe_feedback
 from src.sync.scheduler import SyncScheduler
@@ -136,13 +136,9 @@ class Services:
                 cache_dir=settings.model_cache_dir,
                 threads=settings.embedding_threads,
                 batch_size=settings.embedding_batch_size,
+                compact_dir=settings.compact_model_dir,
             ),
-            reranker_factory=lambda: build_reranker(
-                settings.enable_reranker,
-                settings.reranker_model,
-                cache_dir=settings.model_cache_dir,
-                threads=settings.embedding_threads,
-            ),
+            reranker_factory=lambda: cls._reranker(settings),
         )
         try:
             provider: LLMProvider = build_provider(
@@ -159,6 +155,32 @@ class Services:
             logger.warning("language model unavailable: %s", exc)
             provider = UnavailableProvider(exc)
         return cls(settings, db, index, provider, published=published)
+
+    @staticmethod
+    def _reranker(settings: Settings) -> Reranker | None:
+        if settings.reranker_backend != "llm":
+            return build_reranker(
+                settings.enable_reranker,
+                settings.reranker_model,
+                cache_dir=settings.model_cache_dir,
+                threads=settings.embedding_threads,
+            )
+        if not settings.enable_reranker or settings.llm_provider == "stub":
+            return None
+        try:
+            return LanguageModelReranker(
+                build_provider(
+                    settings.llm_provider,
+                    settings.llm_api_key,
+                    settings.resolved_model,
+                    base_url=settings.llm_base_url,
+                    max_tokens=settings.llm_max_tokens,
+                    timeout=20,
+                    reasoning_effort=settings.llm_reasoning_effort,
+                )
+            )
+        except ProviderError:  # reported where the answering model is built
+            return None
 
     # ------------------------------------------------------------- lifecycle
     def start(self) -> None:
@@ -199,7 +221,8 @@ class Services:
         published.load_first()
         self.index.reload(force=True)
         models.join()
-        self.engine.prepare("warm up")
+        # One search, so the first visitor does not pay for loading the files.
+        self.index.search("warm up", rerank=self.settings.reranker_backend == "local")
         published.watch(
             lambda: self.index.reload(force=True),
             min(self.settings.sync_interval_hours, 1.0) * 3600,

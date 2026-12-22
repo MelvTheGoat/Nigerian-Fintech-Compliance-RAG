@@ -46,3 +46,23 @@ Corpus: 1720 documents, 39111 passages. Embeddings: `BAAI/bge-base-en-v1.5`. Rer
 | oos-kenya | out_of_scope | - | n/a | 5214 | declined |
 | oos-recipe | out_of_scope | - | n/a | 4599 | declined |
 | oos-football | out_of_scope | - | n/a | 4272 | declined |
+
+## The small image
+
+`Dockerfile.light` runs in 512 MB by embedding questions with an 8-bit copy of
+the same model and letting the language model (`gemini-3.5-flash-lite`) put the
+results in order instead of the local cross-encoder. Both were given the 20
+in-scope questions above and 53 more, each written from one rule picked at
+random from the library, so its source is known.
+
+| | Full image | Small image |
+|---|---|---|
+| 53 questions: the exact passage was among the results | 52 | 53 |
+| 53 questions: right document in the first three | 51 | 52 |
+| 53 questions: right document first | 45 | 43 |
+| 20 questions: every fact needed was among the results | 20 | 20 |
+| 20 questions: right document first | 18 | 19 |
+
+Differences of one or two questions are within chance. The 53 questions were
+written by the same language model that does the ranking, which may favour the
+small image; the 20 were written and checked by hand.
