@@ -143,7 +143,9 @@ cross-encoder (`BAAI/bge-reranker-base`) re-scores the top candidates against
 the question. Superseded, draft and delisted documents are pushed down, no
 single document may fill more than `MAX_CHUNKS_PER_DOCUMENT` slots, and
 filters (regulator, document type, category, date range, status) narrow the
-search when asked.
+search when asked. A question in everyday words ("our customers' data was
+leaked") is also searched in the regulators' terms ("personal data breach"),
+from the glossary in `src/retrieval/wording.py`.
 
 **Follow-up questions** ("and for Tier 2?") are rewritten into a standalone
 question using the conversation so far, so search sees what the user means.
@@ -152,7 +154,8 @@ question using the conversation so far, so search sees what the user means.
 passages, each labelled with its issuer, type, date, reference and status. It
 must answer only from those passages, cite each statement as `[S1]`, `[S2]`…,
 point out when a source is superseded or a draft, and say plainly when the
-documents do not answer the question.
+documents do not answer the question. A question is declined only when two
+models agree that the passages hold no answer.
 
 **Checks on the way in:** a length cap, screening for prompt-injection
 attempts, and removal of personal data (BVN, NIN, NUBAN account numbers,
@@ -165,8 +168,10 @@ Personal data is scrubbed again.
 
 **Language models.** Any of: Groq (`openai/gpt-oss-120b` by default), Google
 Gemini (`gemini-3.5-flash-lite`), or any OpenAI-compatible endpoint, chosen with
-`LLM_PROVIDER`. Each default has a stand-in model that takes over when the
-first is overloaded, over its quota or withdrawn. Search, sources and the
+`LLM_PROVIDER`. Each default has stand-in models. One of them is asked as well
+when the first has not started within a second, and whichever starts first
+writes the answer; they also take over when it is overloaded, over its quota or
+withdrawn. An answer that breaks off part-way is written again. Search, sources and the
 document library keep working if no language model is available.
 
 ---
@@ -264,7 +269,9 @@ Earlier turns go in `history` for follow-up questions.
 
 A streamed answer is a sequence of server-sent events: `sources` as soon as
 search finishes, then `delta` events with the text, then `done` with the
-checked answer and its citations.
+checked answer and its citations. A `restart` event means the answer is being
+written again: drop the text so far. The same question asked again the same day
+is answered from memory.
 
 Questions are rate-limited per client (`RATE_LIMIT_REQUESTS` per
 `RATE_LIMIT_WINDOW_SECONDS`) with an overall `DAILY_REQUEST_CAP`, which is

@@ -102,6 +102,28 @@ def test_ask_streams_server_sent_events(client: TestClient) -> None:
     assert streamed.strip() and events[-1][1]["answer"]
 
 
+def test_a_repeated_question_is_answered_from_memory(client: TestClient) -> None:
+    calls: list[str] = []
+    engine = client.app.state.services.engine  # type: ignore[attr-defined]
+    prepare = engine.prepare
+    engine.prepare = lambda question, *args: calls.append(question) or prepare(question, *args)
+    question = "What is the Tier 1 maximum single deposit?"
+
+    first = client.post("/api/ask", json={"question": question}).json()
+    events = _events(client.post("/api/ask", json={"question": question, "stream": True}).text)
+    assert [kind for kind, _ in events] == ["sources", "done"]
+    assert events[-1][1] == first
+    assert len(calls) == 1
+
+    follow_up = {"question": question, "history": [{"role": "user", "content": "And tier 2?"}]}
+    client.post("/api/ask", json=follow_up)
+    assert len(calls) == 2  # depends on the conversation, so never from memory
+
+    client.post("/api/feedback", json={"question": question, "answer": "x", "rating": "down"})
+    client.post("/api/ask", json={"question": question})
+    assert len(calls) == 3
+
+
 def test_refusal_token_is_never_streamed(client: TestClient) -> None:
     response = client.post(
         "/api/ask",

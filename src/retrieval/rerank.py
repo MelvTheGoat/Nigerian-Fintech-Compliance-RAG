@@ -16,6 +16,8 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Protocol
 
+from src.textutils import collect
+
 logger = logging.getLogger(__name__)
 
 
@@ -137,7 +139,7 @@ class LanguageModelReranker:
             f"[{n}] {text[:_PASSAGE_CHARS]}" for n, text in enumerate(passages, start=1)
         )
         prompt = f"QUESTION: {query}\n\nPASSAGES:\n\n{listing}\n\nQUESTION: {query}\n\nJSON:"
-        reply = "".join(self.provider.stream(_RANKING_PROMPT, prompt))
+        reply = collect(self.provider.stream(_RANKING_PROMPT, prompt))
         found = re.search(r"\{.*\}", reply, re.DOTALL)
         if found is None:
             raise ValueError(f"not a ranking: {reply[:80]!r}")

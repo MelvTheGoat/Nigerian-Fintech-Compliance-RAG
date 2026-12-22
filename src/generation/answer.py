@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
+from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.generation.prompts import (
     CONDENSE_SYSTEM_PROMPT,
     build_condense_prompt,
@@ -22,6 +23,7 @@ from src.generation.providers import LLMProvider, ProviderError
 from src.guardrails.output_guard import OutputVerdict, check_answer
 from src.retrieval.index import RetrievedPassage, SearchFilters
 from src.retrieval.manager import IndexManager
+from src.textutils import RESTART, collect
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +104,7 @@ class AnswerEngine:
         previous = next((t["content"] for t in reversed(history) if t.get("role") == "user"), "")
         if self.provider.name != "stub":
             try:
-                rewritten = "".join(
+                rewritten = collect(
                     self.provider.stream(
                         CONDENSE_SYSTEM_PROMPT, build_condense_prompt(question, history)
                     )
@@ -148,11 +150,29 @@ class AnswerEngine:
         Guardrails are applied by :meth:`finalize` once the whole answer is in,
         since citations can only be checked on the complete text.
 
+        A quick model sometimes says the passages hold no answer when they do.
+        So that verdict needs a second opinion: only when another model agrees
+        is the question declined.
+
         Raises:
             ProviderError: Propagated from the provider.
         """
+        system_prompt = build_system_prompt()
         user_prompt = build_user_prompt(prepared.question, prepared.passages, prepared.history)
-        yield from self.provider.stream(build_system_prompt(), user_prompt)
+        text = ""
+        for delta in self.provider.stream(system_prompt, user_prompt):
+            text = "" if delta is RESTART else text + delta
+            yield delta
+        if INSUFFICIENT_CONTEXT_MARKER not in text or not prepared.passages:
+            return
+        try:
+            second = collect(self.provider.stream(system_prompt, user_prompt, second_look=True))
+        except ProviderError as exc:
+            logger.info("no second opinion on a refusal: %s", exc)
+            return
+        if INSUFFICIENT_CONTEXT_MARKER not in second:
+            yield RESTART
+            yield second
 
     def finalize(self, prepared: PreparedQuestion, raw_answer: str) -> GeneratedAnswer:
         """Screen a fully generated answer."""
@@ -191,7 +211,7 @@ class AnswerEngine:
         """
         started = time.perf_counter()
         try:
-            raw = "".join(self.stream(prepared))
+            raw = collect(self.stream(prepared))
         except ProviderError as exc:
             logger.warning("generation failed: %s", exc)
             return GeneratedAnswer(

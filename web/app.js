@@ -4,6 +4,7 @@
 const API = "/api";
 const HISTORY_TURNS = 12;
 const LIBRARY_PAGE = 20;
+const SOURCES_SHOWN = 8;
 const NEW_TYPES = [
   "act", "regulation", "directive", "framework", "guideline", "guidance", "policy",
   "code", "circular", "exposure_draft", "press_release",
@@ -138,6 +139,12 @@ function renderAnswer(source, known) {
 // -------------------------------------------------------------- conversation
 const state = { history: [], scope: null, controller: null, turnCount: 0 };
 
+function searchEverything() {
+  const both = document.querySelector('input[name="issuer"][value=""]');
+  if (both) both.checked = true;
+  clearScope();
+}
+
 function currentFilters() {
   const filters = {};
   const issuer = document.querySelector('input[name="issuer"]:checked')?.value;
@@ -187,11 +194,26 @@ function renderSources(turn, sources) {
     );
     list.append(item);
   }
+  arrangeSources(turn, new Set());
+}
+
+/** Show the cited passages, or the best matches while there are none, and fold the rest away. */
+function arrangeSources(turn, cited) {
+  const list = $(".sources-list", turn.node);
+  const items = [...list.querySelectorAll(".source")];
+  const shown = cited.size ? items.filter((i) => cited.has(i.dataset.marker)) : items.slice(0, SOURCES_SHOWN);
+  const rest = items.filter((i) => !shown.includes(i));
+  list.replaceChildren(...shown);
+  if (rest.length) {
+    list.append(h("details", { class: "sources-more" },
+      h("summary", { text: `${rest.length} more ${rest.length === 1 ? "passage" : "passages"} read for this question` }), rest));
+  }
 }
 
 function showSource(turn, marker) {
   const item = document.getElementById(`t${turn.id}-${marker}`);
   if (!item) return;
+  item.closest(".sources-more")?.setAttribute("open", "");
   item.open = true;
   item.scrollIntoView({ behavior: "smooth", block: "center" });
   item.classList.remove("flash");
@@ -245,12 +267,11 @@ function finishTurn(turn, result) {
   } else {
     text.innerHTML = renderAnswer(result.answer, turn.known);
     answer.classList.toggle("answer-refusal", Boolean(result.refusal));
+    if (result.refusal && turn.searched) text.replaceChildren(...narrowSearchNote(turn));
+    if (!result.refusal && $("#service-notice").dataset.kind === "generation") showNotice("");
   }
-  const cited = new Set(result.cited || []);
-  for (const item of turn.node.querySelectorAll(".source")) {
-    item.dataset.cited = String(cited.size === 0 || cited.has(item.dataset.marker));
-  }
-  if (!result.error) {
+  if (turn.known.size) arrangeSources(turn, new Set(result.cited || []));
+  if (!result.error && !result.refusal) {
     state.history.push({ role: "user", content: turn.question }, { role: "assistant", content: result.answer });
     state.history = state.history.slice(-HISTORY_TURNS);
   }
@@ -258,6 +279,17 @@ function finishTurn(turn, result) {
     h("span", { text: result.disclaimer || "Information, not legal advice." }),
     result.error ? null : feedbackButtons(turn, result),
   ));
+}
+
+/** Say which part of the library was searched, and offer the rest of it. */
+function narrowSearchNote(turn) {
+  return [
+    h("p", {}, "No answer was found in ", h("strong", { text: turn.searched }), ", which is all this question searched."),
+    h("p", {}, h("button", {
+      type: "button", class: "widen-btn", text: "Search the whole library",
+      onclick: () => { searchEverything(); ask(turn.question); },
+    })),
+  ];
 }
 
 function feedbackButtons(turn, result) {
@@ -312,12 +344,17 @@ async function* readEvents(response) {
 
 async function ask(question) {
   question = question.trim();
-  if (!question || state.controller) return;
+  if (!question) return;
+  state.controller?.abort(); // a new question replaces one still being answered
+  const controller = new AbortController();
+  state.controller = controller;
   $("#thread").hidden = false;
   const turn = createTurn(question);
+  const filters = currentFilters();
+  if (state.scope) turn.searched = `\u201c${state.scope.title}\u201d`;
+  else if (filters) turn.searched = `${filters.issuers.join(" and ")} publications`;
   turn.node.scrollIntoView({ behavior: "smooth", block: "start" });
   setBusy(true);
-  state.controller = new AbortController();
   let finished = false;
   let frame = 0;
   const paint = () => {
@@ -328,9 +365,9 @@ async function ask(question) {
   try {
     const response = await fetch(`${API}/ask`, {
       method: "POST",
-      signal: state.controller.signal,
+      signal: controller.signal,
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: JSON.stringify({ question, history: state.history, filters: currentFilters(), stream: true }),
+      body: JSON.stringify({ question, history: state.history, filters, stream: true }),
     });
     if (!response.ok) {
       renderSources(turn, []);
@@ -344,6 +381,8 @@ async function ask(question) {
       } else if (event === "delta") {
         turn.raw += data.text;
         if (!frame) frame = requestAnimationFrame(paint);
+      } else if (event === "restart") {
+        turn.raw = ""; // the answer broke off and is being written again
       } else if (event === "done") {
         if (frame) cancelAnimationFrame(frame);
         finished = true;
@@ -357,8 +396,10 @@ async function ask(question) {
   } catch (error) {
     if (error.name !== "AbortError") showError(turn, "The service could not be reached. Check your connection and try again.");
   } finally {
-    state.controller = null;
-    setBusy(false);
+    if (state.controller === controller) {
+      state.controller = null;
+      setBusy(false);
+    }
   }
 }
 
@@ -516,8 +557,14 @@ async function loadLibrary(append = false) {
 }
 
 // ------------------------------------------------------------------ meta
-async function loadMeta() {
+function showNotice(message, kind = "") {
   const notice = $("#service-notice");
+  notice.textContent = message;
+  notice.dataset.kind = kind;
+  notice.hidden = !message;
+}
+
+async function loadMeta() {
   try {
     const meta = await api("/meta");
     const byIssuer = meta.documents?.by_issuer || {};
@@ -539,18 +586,20 @@ async function loadMeta() {
     $("#footer-meta").textContent = footer.join(" · ");
 
     let message = "";
+    let kind = "";
     if (!meta.index?.ready) message = "The library is loading. Questions will be answered in a moment.";
-    else if (meta.generation && !meta.generation.available) message = "Written answers are unavailable right now. You will still get the most relevant passages from the official publications.";
+    else if (meta.generation && !meta.generation.available) {
+      kind = "generation";
+      message = "Written answers are switched off for the moment. Each question will still list the official passages that match it.";
+    }
     const staleAfter = Math.max(48, 4 * (meta.sync_interval_hours || 6)) * 3600 * 1000;
     const stale = checked.filter(([, at]) => Date.now() - new Date(at) > staleAfter);
     if (!message && stale.length) {
       message = `${stale.map(([issuer, at]) => `The ${issuer} website was last reached ${relativeTime(at)}`).join(". ")}. Newer publications may be missing.`;
     }
-    notice.textContent = message;
-    notice.hidden = !message;
+    showNotice(message, kind);
   } catch {
-    notice.textContent = "The service is starting up. Some information may be missing for a minute.";
-    notice.hidden = false;
+    showNotice("The service is starting up. Some information may be missing for a minute.");
   }
 }
 
@@ -579,6 +628,7 @@ function init() {
     chip.addEventListener("click", () => {
       state.history = [];
       $("#turns").replaceChildren();
+      searchEverything(); // the examples span both regulators
       ask(chip.dataset.question);
     });
   }

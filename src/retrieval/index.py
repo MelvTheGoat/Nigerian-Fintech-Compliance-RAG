@@ -41,6 +41,7 @@ from src.retrieval.embedder import Embedder
 from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.rerank import Reranker
 from src.retrieval.text import tokenize
+from src.retrieval.wording import WORDING_WEIGHT, regulator_wording
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,9 @@ STATUS_FACTOR = {"superseded": 0.75, "exposure_draft": 0.85, "delisted": 0.95}
 #: the reranker's score, or as a multiplier of the fused score without one.
 _CROWDING_PENALTY = 2.0
 _CROWDING_FACTOR = 0.8
+#: Passages an answer is written from when the reranker failed: the right one
+#: is then less often near the top.
+_UNRANKED_TOP_K = 24
 
 #: A passage ending like this was cut in the middle of a list or a sentence
 #: whose substance is in the next one.
@@ -476,8 +480,9 @@ class CorpusIndex:
             rrf_k: Rank-fusion damping constant.
             max_per_document: Passages one document may take before its further
                 ones are marked down in favour of others (0 = no limit).
-            complete_clauses: Also return the passage that follows one ending
-                mid-clause ("... where:"), in addition to ``top_k``.
+            complete_clauses: The results are to be answered from. Also return
+                the passage that follows one ending mid-clause ("... where:"),
+                in addition to ``top_k``, and more passages if ranking fails.
 
         Returns:
             Results, best first.
@@ -487,20 +492,27 @@ class CorpusIndex:
             return []
         mask = self._mask(filters)
 
-        dense: list[int] = []
-        if embedder is not None and self.n_vectors:
-            if embedder.embedder_id != self.embedder_id:
-                logger.warning(
-                    "query embedder %s does not match index %s",
-                    embedder.embedder_id,
-                    self.embedder_id,
-                )
-            else:
-                dense = self.dense_candidates(embedder.encode_query(query), candidates, mask)
-        sparse = self.sparse_candidates(query, candidates, mask)
+        if embedder is not None and self.n_vectors and embedder.embedder_id != self.embedder_id:
+            logger.warning(
+                "query embedder %s does not match index %s", embedder.embedder_id, self.embedder_id
+            )
+            embedder = None
+
+        def retrieve(text: str) -> tuple[list[int], list[int]]:
+            dense: list[int] = []
+            if embedder is not None and self.n_vectors:
+                dense = self.dense_candidates(embedder.encode_query(text), candidates, mask)
+            return dense, self.sparse_candidates(text, candidates, mask)
+
+        dense, sparse = retrieve(query)
         dense_rank = {idx: r for r, idx in enumerate(dense, start=1)}
         sparse_rank = {idx: r for r, idx in enumerate(sparse, start=1)}
-        fused = reciprocal_rank_fusion([dense, sparse], k=rrf_k)
+        rankings, weights = [dense, sparse], [1.0, 1.0]
+        wording = regulator_wording(query)
+        if wording:  # look for the regulators' own terms as well
+            rankings += retrieve(wording)
+            weights += [WORDING_WEIGHT] * 2
+        fused = reciprocal_rank_fusion(rankings, k=rrf_k, weights=weights)
 
         # Drop exact duplicates (same text under another link) and keep a
         # generous but bounded number per document for the reranker.
@@ -536,6 +548,8 @@ class CorpusIndex:
             except Exception as exc:  # a reranker failure must not lose the answer
                 logger.warning("reranking failed, using fused order: %s", exc)
                 results = []
+                if complete_clauses:  # to be answered from, not listed
+                    top_k = max(top_k, _UNRANKED_TOP_K)
         if not reranked:
             for idx, fused_score in shortlist:
                 status = self.documents[self.doc_index[idx]].effective_status

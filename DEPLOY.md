@@ -25,21 +25,28 @@ plan (512 MB of memory). It searches the same library. To fit, the language
 model puts the search results in order instead of a second model on the
 server; [`eval/RESULTS.md`](eval/RESULTS.md) compares the two.
 
-1. On <https://dashboard.render.com>, choose **New → Web Service → Existing
-   Image** and enter
-   `ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:light`
+1. On <https://dashboard.render.com>, choose **New → Web Service** and connect
+   this repository.
 2. Choose the **Free** plan.
-3. Add one environment variable, `LLM_API_KEY`, with your Gemini key.
-4. Deploy.
+3. Under **Advanced**, set **Dockerfile Path** to `./Dockerfile.light` and
+   **Health Check Path** to `/api/health`. Leave **Docker Command** empty.
+4. Add one environment variable, `LLM_API_KEY`, with your Gemini key.
+5. Deploy.
 
-The library is always the latest published one: the site loads it on every
-start. For a new version of the *code*, choose **Manual Deploy → Deploy latest
-reference**.
+Render puts every later change to `main` online by itself. (To run the
+finished image instead, choose **Existing Image** in step 1 and enter
+`ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:light`; new versions then
+need **Manual Deploy → Deploy latest reference**.) Either way the library is
+always the latest published one: the site loads it when it starts and checks
+for a newer one every hour.
 
 A free site sleeps after 15 minutes without visitors, and the next one waits
 while it starts: a minute or two. Each question makes two requests to the
-language model, so a free key's limits are reached twice as fast. When it is
-too busy to rank, the site uses the plain search order for that question.
+language model, one to rank the search results and one to write, and more when
+Gemini is slow to respond. A free key allowed the main model 15 requests a
+minute and 500 a day when this was written (December 2026); past that, the
+stand-in models take over. When none of them can rank within six seconds, the
+answer is written from more of the unranked results.
 
 ---
 
@@ -348,7 +355,10 @@ against the new model before switching production over.
 **`/api/ready` stays at 503.** The corpus is empty or still on its first
 build. Check the updater's logs, or `GET /api/sync/status`.
 
-**Answers say the language model is unavailable.** `LLM_API_KEY` is missing or
+**The site says written answers are switched off.** The server was started
+without `LLM_API_KEY`. Add it to the environment and restart.
+
+**Answers say the language model is unavailable.** `LLM_API_KEY` is
 wrong, the provider is rate-limiting, or it has withdrawn the model. Search
 and sources still work. The API logs say which; for a withdrawn model, set
 `LLM_MODEL` to a current one.

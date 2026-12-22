@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 
 import httpx
@@ -12,8 +13,10 @@ from src.generation.providers import (
     TRUNCATION_NOTICE,
     OpenAICompatibleProvider,
     ProviderError,
+    _rest_after,
     build_provider,
 )
+from src.textutils import RESTART, collect
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -25,7 +28,9 @@ def reply(text: str, finish: str = "stop") -> httpx.Response:
     return httpx.Response(200, text=body)
 
 
-def provider(handler: Handler, model: str = "main,spare") -> OpenAICompatibleProvider:
+def provider(
+    handler: Handler, model: str = "main,spare", backup_after: float = 5, effort: str = "low"
+) -> OpenAICompatibleProvider:
     return OpenAICompatibleProvider(
         name="test",
         base_url="https://llm.test/v1",
@@ -34,8 +39,9 @@ def provider(handler: Handler, model: str = "main,spare") -> OpenAICompatiblePro
         temperature=0,
         max_tokens=100,
         timeout=5,
-        reasoning_effort="low",
+        reasoning_effort=effort,
         retry_delay=0,
+        backup_after=backup_after,
         transport=httpx.MockTransport(handler),
     )
 
@@ -72,16 +78,49 @@ def test_stand_in_model_answers_when_the_first_cannot(failure: str) -> None:
     assert asked == ["main", "spare"]
 
 
-def test_single_model_is_retried_once_then_reported() -> None:
+def test_a_busy_model_is_asked_a_few_times_then_reported() -> None:
     calls: list[int] = []
 
     def handler(_request: httpx.Request) -> httpx.Response:
         calls.append(1)
-        return httpx.Response(429, text="slow down")
+        return httpx.Response(503, text="high demand")
 
-    with pytest.raises(ProviderError, match="429"):
+    with pytest.raises(ProviderError, match="503"):
         list(provider(handler, "main").stream("s", "u"))
-    assert len(calls) == 2
+    assert len(calls) == 4
+
+
+@pytest.mark.parametrize(
+    ("reply_text", "shown"),
+    [("requests per day limit exceeded", "daily limit"), ("retry in 40s", "ask again in a minute")],
+)
+def test_a_used_up_quota_is_reported_at_once_and_explained(reply_text: str, shown: str) -> None:
+    calls: list[int] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(429, text=reply_text)
+
+    with pytest.raises(ProviderError) as error:
+        list(provider(handler).stream("s", "u"))
+    assert shown in error.value.user_message
+    assert len(calls) == 2  # each model once
+
+
+def test_the_busy_model_is_asked_again_rather_than_the_used_up_one() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(json.loads(request.content)["model"])
+        if asked[-1] == "main":
+            return httpx.Response(429, text="requests per day limit exceeded")
+        return httpx.Response(503, text="high demand") if len(asked) == 2 else reply("Yes [S1].")
+
+    client = provider(handler)
+    assert "".join(client.stream("s", "u")) == "Yes [S1]."
+    assert asked == ["main", "spare", "spare"]
+    assert "".join(client.hurried(5).stream("s", "u")) == "Yes [S1]."  # what is known is shared
+    assert asked[3:] == ["spare"]
 
 
 def test_the_first_model_is_asked_again_when_all_are_busy() -> None:
@@ -95,6 +134,76 @@ def test_the_first_model_is_asked_again_when_all_are_busy() -> None:
 
     assert "".join(provider(handler).stream("s", "u")) == "Answer [S1]."
     assert asked == ["main", "spare", "main"]
+
+
+def test_a_silent_model_does_not_hold_up_the_answer() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        asked.append(model)
+        if model == "main":
+            time.sleep(1.0)
+            return reply("Slow answer.")
+        return reply("Quick |answer [S1].")
+
+    started = time.perf_counter()
+    text = "".join(provider(handler, backup_after=0.05).stream("s", "u"))
+    assert text == "Quick answer [S1]."  # never a mix of the two
+    assert time.perf_counter() - started < 0.8
+    assert asked == ["main", "spare"]
+
+
+def test_a_backup_that_fails_leaves_the_slow_model_to_finish() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["model"] == "main":
+            time.sleep(0.3)
+            return reply("Slow answer [S1].")
+        return httpx.Response(400, text="unknown model")
+
+    assert "".join(provider(handler, backup_after=0.05).stream("s", "u")) == "Slow answer [S1]."
+
+
+def test_a_hanging_request_is_sent_again_when_there_is_no_other_model() -> None:
+    calls: list[int] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            time.sleep(1.0)
+            return reply("Too late.")
+        return reply("Answer [S1].")
+
+    started = time.perf_counter()
+    assert "".join(provider(handler, "main", backup_after=0.05).stream("s", "u")) == "Answer [S1]."
+    assert time.perf_counter() - started < 0.8
+    assert len(calls) == 2
+
+
+def test_a_quick_model_is_the_only_one_asked() -> None:
+    asked: list[int] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        asked.append(1)
+        return reply("Answer [S1].")
+
+    assert "".join(provider(handler, backup_after=0.5).stream("s", "u")) == "Answer [S1]."
+    assert len(asked) == 1
+
+
+def test_a_model_that_must_reason_is_asked_for_as_little_as_it_accepts() -> None:
+    efforts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        efforts.append(json.loads(request.content)["reasoning_effort"])
+        if efforts[-1] == "minimal":
+            return httpx.Response(400, text="Thinking level MINIMAL is not supported")
+        return reply("Answer [S1].")
+
+    client = provider(handler, "main", effort="minimal")
+    assert "".join(client.stream("s", "u")) == "Answer [S1]."
+    assert "".join(client.stream("s", "u")) == "Answer [S1]."
+    assert efforts == ["minimal", "low", "low"]  # remembered
 
 
 def test_an_empty_reply_is_an_error_not_a_refusal() -> None:
@@ -112,6 +221,74 @@ def test_a_rejected_request_is_not_retried() -> None:
     with pytest.raises(ProviderError, match="401"):
         list(provider(handler).stream("s", "u"))
     assert len(calls) == 1
+
+
+def test_nobody_is_waited_for_past_the_time_limit() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        time.sleep(1.0)
+        return reply("Too late.")
+
+    client = provider(handler, backup_after=0.05).hurried(0.2)
+    started = time.perf_counter()
+    with pytest.raises(ProviderError, match="in time"):
+        list(client.stream("s", "u"))
+    assert time.perf_counter() - started < 0.8
+
+
+def test_a_second_look_is_taken_by_another_model() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return reply(json.loads(request.content)["model"])
+
+    assert "".join(provider(handler).stream("s", "u")) == "main"
+    assert "".join(provider(handler).stream("s", "u", second_look=True)) == "spare"
+
+
+def test_a_model_over_its_quota_is_left_alone_for_a_while() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(json.loads(request.content)["model"])
+        if asked[-1] == "main":
+            return httpx.Response(429, text="requests per day limit exceeded. Retry in 5s.")
+        return reply("Answer [S1].")
+
+    client = provider(handler)
+    for _ in range(3):
+        assert "".join(client.stream("s", "u")) == "Answer [S1]."
+    assert asked == ["main", "spare", "spare", "spare"]
+
+
+@pytest.mark.parametrize(
+    ("detail", "seconds"),
+    [
+        ("limit: 15, requests per minute. Please retry in 15.04s.", 15.04),
+        ("limit: 500, requests per day. Please retry in 42.1s.", 900),
+        ("too many requests", 30),
+    ],
+)
+def test_the_rest_a_model_gets_depends_on_the_quota(detail: str, seconds: float) -> None:
+    assert _rest_after(detail) == seconds
+
+
+def test_an_answer_that_breaks_off_is_written_again() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content)["model"] == "main":
+            half = {"choices": [{"delta": {"content": "A data controller or data"}}]}
+            error = {"error": {"code": 503, "message": "high demand"}}
+            body = f"data: {json.dumps(half)}\n\ndata: {json.dumps(error)}\n\n"
+            return httpx.Response(200, text=body)
+        return reply("Within |72 hours [S1].")
+
+    parts = list(provider(handler).stream("s", "u"))
+    assert parts == ["A data controller or data", RESTART, "Within ", "72 hours [S1]."]
+    assert parts[1] is RESTART
+    assert collect(iter(parts)) == "Within 72 hours [S1]."
+
+
+def test_half_an_answer_is_never_passed_off_as_the_whole() -> None:
+    half = f"data: {json.dumps({'choices': [{'delta': {'content': 'Banks must'}}]})}\n\n"
+    with pytest.raises(ProviderError, match="broke off"):
+        list(provider(lambda _r: httpx.Response(200, text=half)).stream("s", "u"))
 
 
 def test_a_cut_off_answer_says_so() -> None:

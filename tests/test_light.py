@@ -11,6 +11,12 @@ import pytest
 from src.api.main import Services
 from src.config import Settings
 from src.db.session import Database
+from src.generation.providers import (
+    ProviderError,
+    StubProvider,
+    UnavailableProvider,
+    build_provider,
+)
 from src.retrieval.embedder import HashingEmbedder, embedder_id_for
 from src.retrieval.index import CorpusIndex
 from src.retrieval.rerank import LanguageModelReranker
@@ -65,9 +71,12 @@ def test_search_uses_the_ranking_and_survives_losing_it(synced_db: Database) -> 
 def test_the_language_model_ranks_only_when_there_is_one(settings: Settings) -> None:
     light = dataclasses.replace(settings, reranker_backend="llm", enable_reranker=True)
     hosted = dataclasses.replace(light, llm_provider="gemini", llm_api_key="key", llm_model="")
-    assert isinstance(Services._reranker(hosted), LanguageModelReranker)
-    for off in ({"llm_provider": "stub"}, {"llm_api_key": ""}, {"enable_reranker": False}):
-        assert Services._reranker(dataclasses.replace(hosted, **off)) is None
+    provider = build_provider("gemini", "key", "a,b")
+    assert isinstance(Services._reranker(hosted, provider), LanguageModelReranker)
+    assert Services._reranker(hosted, StubProvider()) is None
+    assert Services._reranker(hosted, UnavailableProvider(ProviderError("no key"))) is None
+    off = dataclasses.replace(hosted, enable_reranker=False)
+    assert Services._reranker(off, provider) is None
 
 
 def test_the_compact_model_searches_the_full_models_vectors() -> None:

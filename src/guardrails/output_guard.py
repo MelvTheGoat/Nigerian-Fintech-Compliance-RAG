@@ -25,10 +25,9 @@ _GROUPED_RE = re.compile(r"\[S\d{1,2}(?:\s*[,;]\s*S\d{1,2})+\]")
 
 REFUSAL_MESSAGE = (
     "The CBN and NDPC publications in this library do not answer that question.\n\n"
-    "It may fall outside what these two regulators publish, or the documents may "
-    "use different terms. Try the regulator's own wording, or narrow the question "
-    "to one issuer or instrument. The closest passages found are listed below so "
-    "you can judge for yourself."
+    "It may fall outside what these two regulators publish, or the rule may be "
+    "worded differently. Try asking it another way. The closest passages found are "
+    "listed below so you can judge for yourself."
 )
 
 _UNVERIFIED_NOTE = (

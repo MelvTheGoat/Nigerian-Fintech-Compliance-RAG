@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import date
 
+from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.generation.answer import AnswerEngine
 from src.generation.prompts import build_system_prompt, build_user_prompt
 from src.generation.providers import ProviderError, StubProvider, UnavailableProvider
@@ -66,3 +68,32 @@ def test_missing_provider_keeps_sources(index_manager: IndexManager) -> None:
     result = engine.answer("breach notification deadline")
     assert result.error == "No key configured."
     assert result.passages
+
+
+class _TwoMinds:
+    """Declines at first; ``second`` is what it says when asked again."""
+
+    name = "two-minds"
+    model = "m"
+
+    def __init__(self, second: str) -> None:
+        self.second = second
+        self.looks: list[bool] = []
+
+    def stream(
+        self, system_prompt: str, user_prompt: str, second_look: bool = False
+    ) -> Iterator[str]:
+        self.looks.append(second_look)
+        yield self.second if second_look else INSUFFICIENT_CONTEXT_MARKER
+
+
+def test_a_question_is_declined_only_when_two_models_agree(index_manager: IndexManager) -> None:
+    question = "Within how many hours must a data breach be notified?"
+    mistaken = _TwoMinds("Within 72 hours [S1].")
+    answer = AnswerEngine(index_manager, mistaken).answer(question)
+    assert not answer.is_refusal
+    assert answer.text == "Within 72 hours [S1]."
+    assert mistaken.looks == [False, True]
+
+    agreed = _TwoMinds(INSUFFICIENT_CONTEXT_MARKER)
+    assert AnswerEngine(index_manager, agreed).answer(question).is_refusal

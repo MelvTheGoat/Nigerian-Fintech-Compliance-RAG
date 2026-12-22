@@ -73,11 +73,12 @@ def _resolve(path_str: str) -> Path:
 
 
 #: Default models per generation provider, used when ``LLM_MODEL`` is blank: the
-#: first answers, the next stands in. The Gemini order was measured with
-#: ``eval/run_eval.py --generate`` (see ``eval/RESULTS.md``).
+#: first answers, the next is asked too when it fails or is slow to start. The
+#: Gemini order was measured with ``eval/run_eval.py --generate`` (see
+#: ``eval/RESULTS.md``).
 PROVIDER_DEFAULT_MODELS: dict[str, str] = {
     "groq": "openai/gpt-oss-120b,openai/gpt-oss-20b",
-    "gemini": "gemini-3.5-flash-lite,gemini-4-hydrogen",
+    "gemini": "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-4-hydrogen",
     "openai": "gpt-4.1-mini",
     "stub": "stub-extractive",
 }

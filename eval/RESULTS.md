@@ -47,6 +47,10 @@ Corpus: 1720 documents, 39111 passages. Embeddings: `BAAI/bge-base-en-v1.5`. Rer
 | oos-recipe | out_of_scope | - | n/a | 4599 | declined |
 | oos-football | out_of_scope | - | n/a | 4272 | declined |
 
+The answers above were written with `LLM_REASONING_EFFORT=low`. The default for
+Gemini is now `minimal`, which starts writing seconds earlier; the section on
+everyday questions below was measured with it.
+
 ## The small image
 
 `Dockerfile.light` runs in 512 MB by embedding questions with an 8-bit copy of
@@ -58,11 +62,38 @@ random from the library, so its source is known.
 | | Full image | Small image |
 |---|---|---|
 | 53 questions: the exact passage was among the results | 52 | 53 |
-| 53 questions: right document in the first three | 51 | 52 |
-| 53 questions: right document first | 45 | 43 |
+| 53 questions: right document in the first three | 51 | 51 |
+| 53 questions: right document first | 45 | 45 |
 | 20 questions: every fact needed was among the results | 20 | 20 |
-| 20 questions: right document first | 18 | 19 |
+| 20 questions: right document first | 18 | 18 |
 
 Differences of one or two questions are within chance. The 53 questions were
 written by the same language model that does the ranking, which may favour the
 small image; the 20 were written and checked by hand.
+
+## Everyday questions
+
+44 more questions were written from randomly picked rules without using the
+rules' own terms ("leaked", not "breach"). The glossary in
+`src/retrieval/wording.py` was finished without looking at how they did.
+
+| 44 questions: among the 30 passages that are ranked | Without glossary | With glossary |
+|---|---|---|
+| the right document | 37 | 40 |
+| the exact passage | 26 | 29 |
+
+It changed nothing for the 53 questions above, which already use the rules'
+terms. For the 29 questions whose rule can be found, the small image then wrote
+the answers. Skipping the ranking step and handing over 24 passages instead
+would be faster, but the writer then overlooks the rule more often:
+
+| 29 questions | Ranked, 8 passages | Unranked, 24 passages |
+|---|---|---|
+| answer cites the rule | 29 | 22 |
+| wrongly declined | 0 | 5 |
+
+Since then a question is declined only when a second model agrees. The full
+set-up answered all 20 in-scope and all 29 everyday questions from the right
+rule and declined the 3 off-topic ones. For most of that run the first model
+was over its daily quota, so many of the answers came from the stand-in,
+`gemini-3.1-flash-lite`.

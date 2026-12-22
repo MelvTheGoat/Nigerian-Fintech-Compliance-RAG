@@ -50,7 +50,14 @@ from src.db.models import Chunk as ChunkRow
 from src.db.models import CorpusEvent, Document, Feedback, SyncRun, status_condition
 from src.db.session import Database, get_database
 from src.generation.answer import AnswerEngine, GeneratedAnswer, PreparedQuestion
-from src.generation.providers import LLMProvider, ProviderError, UnavailableProvider, build_provider
+from src.generation.cache import AnswerCache, Key
+from src.generation.providers import (
+    LLMProvider,
+    OpenAICompatibleProvider,
+    ProviderError,
+    UnavailableProvider,
+    build_provider,
+)
 from src.guardrails.input_guard import check_question
 from src.guardrails.pii import redact_pii
 from src.retrieval.embedder import Embedder, build_embedder
@@ -61,6 +68,7 @@ from src.sync.pipeline import SyncAlreadyRunningError, SyncPipeline
 from src.sync.published import PublishedLibrary, describe_feedback
 from src.sync.scheduler import SyncScheduler
 from src.sync.snapshot import seed_if_empty
+from src.textutils import RESTART, collect
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +76,10 @@ DISCLAIMER = (
     "Information from official CBN and NDPC publications, not legal advice. "
     "Confirm against the linked publication before acting."
 )
+
+#: Where the language model ranks the results: how long to wait for it before
+#: writing from the unranked ones.
+_RANKING_SECONDS = 6.0
 
 #: Starter questions for an empty conversation. Each one is answered by the
 #: corpus and covered by the evaluation set (eval/golden_set.yaml).
@@ -100,6 +112,7 @@ class Services:
         self.index = index
         self.provider = provider
         self.engine = AnswerEngine(index, provider, max_history_turns=settings.max_history_turns)
+        self.answers = AnswerCache()
         self.limiter = RateLimiter(
             db,
             settings.rate_limit_requests,
@@ -126,20 +139,6 @@ class Services:
             )
         else:
             db = get_database(settings.database_url)
-        index = IndexManager(
-            db,
-            settings,
-            loader=published.load_index if published else None,
-            embedder_factory=lambda: build_embedder(
-                settings.embedding_backend,
-                settings.embedding_model,
-                cache_dir=settings.model_cache_dir,
-                threads=settings.embedding_threads,
-                batch_size=settings.embedding_batch_size,
-                compact_dir=settings.compact_model_dir,
-            ),
-            reranker_factory=lambda: cls._reranker(settings),
-        )
         try:
             provider: LLMProvider = build_provider(
                 settings.llm_provider,
@@ -154,10 +153,24 @@ class Services:
         except ProviderError as exc:
             logger.warning("language model unavailable: %s", exc)
             provider = UnavailableProvider(exc)
+        index = IndexManager(
+            db,
+            settings,
+            loader=published.load_index if published else None,
+            embedder_factory=lambda: build_embedder(
+                settings.embedding_backend,
+                settings.embedding_model,
+                cache_dir=settings.model_cache_dir,
+                threads=settings.embedding_threads,
+                batch_size=settings.embedding_batch_size,
+                compact_dir=settings.compact_model_dir,
+            ),
+            reranker_factory=lambda: cls._reranker(settings, provider),
+        )
         return cls(settings, db, index, provider, published=published)
 
     @staticmethod
-    def _reranker(settings: Settings) -> Reranker | None:
+    def _reranker(settings: Settings, provider: LLMProvider) -> Reranker | None:
         if settings.reranker_backend != "llm":
             return build_reranker(
                 settings.enable_reranker,
@@ -165,22 +178,9 @@ class Services:
                 cache_dir=settings.model_cache_dir,
                 threads=settings.embedding_threads,
             )
-        if not settings.enable_reranker or settings.llm_provider == "stub":
-            return None
-        try:
-            return LanguageModelReranker(
-                build_provider(
-                    settings.llm_provider,
-                    settings.llm_api_key,
-                    settings.resolved_model,
-                    base_url=settings.llm_base_url,
-                    max_tokens=settings.llm_max_tokens,
-                    timeout=20,
-                    reasoning_effort=settings.llm_reasoning_effort,
-                )
-            )
-        except ProviderError:  # reported where the answering model is built
-            return None
+        if settings.enable_reranker and isinstance(provider, OpenAICompatibleProvider):
+            return LanguageModelReranker(provider.hurried(_RANKING_SECONDS))
+        return None
 
     # ------------------------------------------------------------- lifecycle
     def start(self) -> None:
@@ -356,13 +356,26 @@ def sse(event: str, data: dict[str, Any]) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
+def replay_answer(payload: dict[str, Any]) -> Iterator[str]:
+    """Server-sent events for an answer that was written before."""
+    yield sse("sources", {"search_query": payload["search_query"], "sources": payload["sources"]})
+    yield sse("done", payload)
+
+
 def stream_answer(
-    services: Services, prepared: PreparedQuestion, sources: list[dict[str, Any]]
+    services: Services,
+    prepared: PreparedQuestion,
+    sources: list[dict[str, Any]],
+    key: Key | None = None,
 ) -> Iterator[str]:
     """Server-sent events: ``sources``, then ``delta`` chunks, then ``done``.
 
+    ``restart`` means the answer broke off and is being written again: drop the
+    chunks so far. ``done`` always carries the whole answer.
+
     The refusal token is never streamed: output is held back while it could
-    still be the start of the token.
+    still be the start of the token. A complete answer is remembered under
+    ``key``.
     """
     yield sse("sources", {"search_query": prepared.search_query, "sources": sources})
     parts: list[str] = []
@@ -370,6 +383,11 @@ def stream_answer(
     started = time.perf_counter()
     try:
         for delta in services.engine.stream(prepared):
+            if delta is RESTART:
+                parts.clear()
+                emitted = 0
+                yield sse("restart", {})
+                continue
             parts.append(delta)
             text = "".join(parts)
             stripped = text.lstrip()
@@ -383,7 +401,10 @@ def stream_answer(
                 emitted = len(text)
         result = services.engine.finalize(prepared, "".join(parts))
         result.meta["generate_ms"] = round((time.perf_counter() - started) * 1000, 1)
-        yield sse("done", answer_payload(result, sources))
+        payload = answer_payload(result, sources)
+        if key is not None:
+            services.answers.put(key, payload)
+        yield sse("done", payload)
     except ProviderError as exc:
         logger.warning("generation failed: %s", exc)
         failed = GeneratedAnswer(
@@ -484,22 +505,38 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             content = redact_pii(turn.content)[0] if turn.role == "user" else turn.content
             history.append({"role": turn.role, "content": content})
         filters = body.filters.to_search() if body.filters else None
+        streaming = body.stream or "text/event-stream" in request.headers.get("accept", "")
+        stream_headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+        key: Key | None = None
+        if not history:  # a follow-up depends on the conversation before it
+            key = services.answers.key(
+                verdict.question, filters, body.top_k, services.index.index.version
+            )
+            known = services.answers.get(key)
+            if known is not None and streaming:
+                return StreamingResponse(
+                    replay_answer(known), media_type="text/event-stream", headers=stream_headers
+                )
+            if known is not None:
+                return known
+
         prepared = await run_in_threadpool(
             services.engine.prepare, verdict.question, history, filters, body.top_k
         )
         sources = [source_payload(f"S{i}", p) for i, p in enumerate(prepared.passages, start=1)]
 
-        if body.stream or "text/event-stream" in request.headers.get("accept", ""):
+        if streaming:
             return StreamingResponse(
-                stream_answer(services, prepared, sources),
+                stream_answer(services, prepared, sources, key),
                 media_type="text/event-stream",
-                headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+                headers=stream_headers,
             )
 
         def complete() -> GeneratedAnswer:
             started = time.perf_counter()
             try:
-                raw = "".join(services.engine.stream(prepared))
+                raw = collect(services.engine.stream(prepared))
             except ProviderError as exc:
                 return GeneratedAnswer(
                     question=prepared.question,
@@ -512,8 +549,10 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             result.meta["generate_ms"] = round((time.perf_counter() - started) * 1000, 1)
             return result
 
-        result = await run_in_threadpool(complete)
-        return answer_payload(result, sources)
+        payload = answer_payload(await run_in_threadpool(complete), sources)
+        if key is not None:
+            services.answers.put(key, payload)
+        return payload
 
     @app.post("/api/search")
     async def search(
@@ -814,6 +853,8 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @app.post("/api/feedback", status_code=201)
     def feedback(body: FeedbackRequest, request: Request, services: ServicesDep) -> dict[str, Any]:
         enforce_limits(services, request)
+        if body.rating == "down":
+            services.answers.forget(body.question)
         with services.db.session() as session:
             row = Feedback(
                 question=redact_pii(body.question)[0],

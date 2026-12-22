@@ -88,6 +88,10 @@ about "a bank", "a fintech" or "the regulator"; the rules are written for "data 
 controllers", "financial institutions", "licensees" or "the Commission". When a passage \
 sets the rule for a class that the subject of the question can belong to, give that rule \
 and name the class it is written for.
+When the question does not say which product or institution it means (a "Tier 1 account" \
+can be a bank account, a mobile-money wallet or an eNaira wallet), give the rule for each \
+one the passages cover, bank accounts first, and say if a limit of the kind asked about is \
+not stated for one of them.
 
 5. BE PRECISE AND BRIEF. Lead with the direct answer in one or two sentences. Then give \
 the supporting detail as short bullet points. Quote figures, deadlines and thresholds \

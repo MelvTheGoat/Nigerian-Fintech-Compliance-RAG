@@ -15,14 +15,19 @@ Providers:
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
+import queue
 import re
+import threading
 import time
 from collections.abc import Iterator
 from typing import Any, Protocol
 
 import httpx
+
+from src.textutils import RESTART
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,16 @@ _CONTEXT_TERMINATOR = re.compile(r"^={5,}\s*$")
 _USER_FACING_ERROR = (
     "The answer service is unavailable right now (the language-model API did not "
     "respond). The sources below were still found for your question."
+)
+
+
+_BUSY_ERROR = (
+    "Too many questions are being answered at the moment. Please ask again in a "
+    "minute. The sources below were still found for your question."
+)
+_USED_UP_ERROR = (
+    "The daily limit for written answers has been reached, so there is no written "
+    "answer until it resets. The sources below were still found for your question."
 )
 
 
@@ -61,8 +76,14 @@ class LLMProvider(Protocol):
     #: Model id in use.
     model: str
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
-        """Yield answer text incrementally."""
+    def stream(
+        self, system_prompt: str, user_prompt: str, second_look: bool = False
+    ) -> Iterator[str]:
+        """Yield answer text incrementally, or :data:`RESTART` to begin again.
+
+        ``second_look`` asks for an opinion independent of the first answer to
+        the same prompt, from another model where there is one.
+        """
         ...
 
 
@@ -78,12 +99,65 @@ GROQ_BASE_URL = "https://api.groq.com/openai/v1"
 
 #: Replies that mean "try again" rather than "this request is wrong".
 _BUSY_STATUS = {408, 429, 500, 502, 503, 504, 529}
-#: How long a model may stay silent before the next one is tried.
-_SWITCH_AFTER_SECONDS = 20.0
+#: The lowest setting every reasoning model accepts, for those that refuse a
+#: lower one such as ``minimal``.
+_LEAST_EFFORT = "low"
+_EFFORT_REFUSED = re.compile(r"thinking.level|reasoning.effort", re.IGNORECASE)
+#: How long to leave a model alone after it reports a used-up quota, unless the
+#: reply says how long, or that the quota is a daily one.
+_REST_SECONDS = 30.0
+_DAILY_REST_SECONDS = 900.0
+_DAILY_QUOTA = re.compile(r"per ?day", re.IGNORECASE)
+_RETRY_IN = re.compile(r"(?:retry|again) in ([\d.]+) ?s", re.IGNORECASE)
+#: Further tries once every model was asked, and the longest wait for one.
+_REPEATS = 3
+_LONGEST_WAIT_SECONDS = 12.0
+#: How long a model may stay silent before a stand-in is asked as well, for
+#: providers that are not given a shorter time.
+_BACKUP_AFTER_SECONDS = 20.0
+#: An answer that stops for this long part-way is not coming back.
+_STALLED_SECONDS = 30.0
+#: Hosted models that normally start within a second are not waited for longer.
+_QUICK_PROVIDERS = {"gemini": 1.0, "groq": 1.0}
+#: Nor does a visitor wait longer than this for one of them to start.
+_QUICK_LIMIT_SECONDS = 40.0
+#: Reused connections skip a handshake, which is slow on a small server.
+_KEEP_CONNECTION_SECONDS = 100.0
 
 
 class _ModelBusyError(Exception):
     """The model did not start answering; another attempt may succeed."""
+
+
+class _InterruptedError(Exception):
+    """The model stopped part-way through its answer."""
+
+
+class _EffortRefusedError(Exception):
+    """The model cannot reason as little as it was asked to."""
+
+
+class _Race:
+    """The attempts at one answer. The first to produce text is the one shown."""
+
+    def __init__(self) -> None:
+        self.events: queue.SimpleQueue[tuple[int, str, Any]] = queue.SimpleQueue()
+        self.dropped: list[threading.Event] = []
+        self.running: set[int] = set()
+
+    def drop(self, keep: int | None = None) -> None:
+        """Tell every attempt except ``keep`` to stop."""
+        for number, dropped in enumerate(self.dropped):
+            if number != keep:
+                dropped.set()
+
+
+def _rest_after(detail: str) -> float:
+    """Seconds to leave a model alone, given its reply that a quota is used up."""
+    if _DAILY_QUOTA.search(detail):
+        return _DAILY_REST_SECONDS
+    stated = _RETRY_IN.search(detail)
+    return min(float(stated.group(1)), _DAILY_REST_SECONDS) if stated else _REST_SECONDS
 
 
 class OpenAICompatibleProvider:
@@ -100,6 +174,7 @@ class OpenAICompatibleProvider:
         timeout: float,
         reasoning_effort: str = "",
         retry_delay: float = 1.0,
+        backup_after: float = _BACKUP_AFTER_SECONDS,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         """Configure the provider.
@@ -109,13 +184,16 @@ class OpenAICompatibleProvider:
             base_url: API root, without a trailing slash.
             api_key: Bearer token.
             model: Model id, or several separated by commas. The first is
-                used; the others stand in, in order, when it is overloaded.
+                used; the others stand in, in order, when it is overloaded
+                or slow to start.
             temperature: Sampling temperature; 0 for reproducible answers.
             max_tokens: Response cap - also a cost control. For models that
                 reason before answering, the reasoning counts towards it.
             timeout: Per-request timeout in seconds.
             reasoning_effort: Sent when set, e.g. ``low``.
-            retry_delay: Pause before another attempt, in seconds.
+            retry_delay: Pause before asking a busy model again, in seconds.
+            backup_after: Seconds without a word before the next model is
+                asked too. Whichever starts first writes the answer.
             transport: HTTP transport override, for tests.
         """
         self.name = name
@@ -126,54 +204,200 @@ class OpenAICompatibleProvider:
         self._temperature = temperature
         self._max_tokens = max_tokens
         self._timeout = timeout
-        self._reasoning_effort = reasoning_effort
+        self._efforts = dict.fromkeys(self.models, reasoning_effort)
+        self._resting: dict[str, float] = {}
         self._retry_delay = retry_delay
-        self._transport = transport
+        self._backup_after = backup_after
+        self._quick = backup_after < _BACKUP_AFTER_SECONDS
+        self._give_up_after = _QUICK_LIMIT_SECONDS if self._quick else None
+        self._client = httpx.Client(
+            timeout=timeout,
+            transport=transport,
+            limits=httpx.Limits(keepalive_expiry=_KEEP_CONNECTION_SECONDS),
+        )
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
-        """Stream a completion, moving to the next model if one is overloaded.
+    def stream(
+        self, system_prompt: str, user_prompt: str, second_look: bool = False
+    ) -> Iterator[str]:
+        """Stream a completion, writing it again if it breaks off part-way.
 
         Args:
             system_prompt: System instruction.
             user_prompt: User content including retrieved context.
+            second_look: Ask the stand-ins before the first model.
 
         Yields:
-            Text deltas in order.
+            Text deltas in order, and :data:`RESTART` if the answer broke off.
 
         Raises:
             ProviderError: On any transport or API error.
         """
-        # When every model is overloaded, the first earns one more try: such
-        # spikes usually pass in seconds.
-        attempts = [*self.models, self.models[0]]
-        error = ""
-        for number, model in enumerate(attempts):
-            last = number == len(attempts) - 1
-            has_stand_in = number + 1 < len(self.models)
-            timeout = min(self._timeout, _SWITCH_AFTER_SECONDS) if has_stand_in else self._timeout
+        others = [*self.models[1:], self.models[0]]
+        models = others if second_look else self.models
+        try:
+            yield from self._first_to_answer(models, system_prompt, user_prompt)
+            return
+        except _InterruptedError as exc:
+            logger.warning("%s: %s; writing the answer again", self.name, exc)
+        yield RESTART
+        try:
+            yield from self._first_to_answer(others, system_prompt, user_prompt)
+        except _InterruptedError as exc:
+            raise ProviderError(f"{self.name}: {exc}") from exc
+
+    def hurried(self, give_up_after: float) -> OpenAICompatibleProvider:
+        """The same provider, for work not worth waiting for past a time limit.
+
+        It shares the connections and what is known about each model.
+        """
+        other = copy.copy(self)
+        other._give_up_after = give_up_after
+        return other
+
+    def _first_to_answer(
+        self, models: list[str], system_prompt: str, user_prompt: str
+    ) -> Iterator[str]:
+        """Stream a completion from whichever model starts answering first.
+
+        Hosted models sometimes hold a request for ten seconds or more while
+        another one, or the same one a moment later, answers at once. So a
+        model that fails or stays silent is not waited for: the next is asked
+        as well, and the rest are dropped once one of them starts.
+
+        Yields:
+            Text deltas in order, all from the same model.
+
+        Raises:
+            ProviderError: No model could answer.
+            _InterruptedError: The answer broke off part-way.
+        """
+
+        def rest_left(model: str) -> float:
+            return max(0.0, self._resting.get(model, 0.0) - time.monotonic())
+
+        # Models known to be over their quota are left out.
+        attempts = [m for m in models if not rest_left(m)] or [min(models, key=rest_left)]
+        most = len(attempts) + _REPEATS
+        race = _Race()
+
+        def free_soonest() -> str:
+            return min(models, key=lambda model: (rest_left(model), attempts.count(model)))
+
+        def begin() -> float | None:
+            """Start the next attempt; return when to start the one after it."""
+            number = len(race.dropped)
+            race.dropped.append(threading.Event())
+            race.running.add(number)
+            threading.Thread(
+                target=self._attempt,
+                args=(race, number, attempts[number], system_prompt, user_prompt),
+                name=f"{self.name}-{number}",
+                daemon=True,
+            ).start()
+            if number + 1 == len(attempts):
+                # Everyone was asked. A request can hang while the same one
+                # sent again is answered at once, so where that is usual, try.
+                again = free_soonest()
+                if not self._quick or number + 1 >= most or rest_left(again):
+                    return None
+                attempts.append(again)
+            # Later attempts are for bad spells only, so they wait for longer.
+            return time.monotonic() + self._backup_after * (1 if number == 0 else 4)
+
+        given_up = None if self._give_up_after is None else time.monotonic() + self._give_up_after
+        next_start = begin()
+        writer: int | None = None
+        try:
+            while True:
+                if writer is not None:
+                    wait: float | None = _STALLED_SECONDS
+                else:
+                    due = min((t for t in (next_start, given_up) if t is not None), default=None)
+                    wait = None if due is None else max(0.0, due - time.monotonic())
+                try:
+                    number, kind, value = race.events.get(timeout=wait)
+                except queue.Empty:
+                    if writer is not None:
+                        raise _InterruptedError(f"{attempts[writer]} stalled part-way") from None
+                    if given_up is not None and time.monotonic() >= given_up:
+                        raise ProviderError(
+                            f"{self.name}: no model started in time", _BUSY_ERROR
+                        ) from None
+                    logger.info("%s: asking %s too", self.name, attempts[len(race.dropped)])
+                    next_start = begin()
+                    continue
+                if writer is not None and number != writer:
+                    continue
+                if kind == "text":
+                    if writer is None:
+                        writer = number
+                        race.drop(keep=writer)
+                    yield value
+                elif kind == "end":
+                    return
+                else:
+                    race.running.discard(number)
+                    error = f"{self.name}: {value}"
+                    begun = len(race.dropped)
+                    if writer is not None:
+                        raise _InterruptedError(value)
+                    # A refusal by the first model is about the request or the
+                    # key; one by a stand-in may only be about that model.
+                    fatal = kind == "rejected" and number == 0
+                    if begun < len(attempts) and attempts[begun] not in attempts[:begun]:
+                        if not fatal:
+                            next_start = time.monotonic()
+                        elif not race.running:
+                            raise ProviderError(error)
+                    elif race.running:
+                        pass  # another model may still answer
+                    elif kind != "silent" and begun < most and not fatal:
+                        # Everyone has failed. Spikes in demand usually pass in
+                        # seconds, so ask again whoever is free the soonest.
+                        again = free_soonest()
+                        wait = max(3 * self._retry_delay, rest_left(again))
+                        if wait > _LONGEST_WAIT_SECONDS:
+                            used_up = wait > 2 * _REST_SECONDS
+                            raise ProviderError(error, _USED_UP_ERROR if used_up else _BUSY_ERROR)
+                        attempts[begun:] = [again]
+                        next_start = time.monotonic() + wait
+                    else:
+                        raise ProviderError(error)
+                    logger.warning("%s", error)
+        finally:
+            race.drop()
+
+    def _attempt(
+        self, race: _Race, number: int, model: str, system_prompt: str, user_prompt: str
+    ) -> None:
+        """Run one attempt on its own thread and report what happens."""
+        report = race.events.put
+        dropped = race.dropped[number]
+        try:
             try:
-                yield from self._stream_model(model, system_prompt, user_prompt, timeout)
-                return
-            except httpx.TimeoutException as exc:
-                error = f"{model} timed out"
-                if not has_stand_in:
-                    raise ProviderError(f"{self.name}: {error}") from exc
-            except _ModelBusyError as exc:
-                error = str(exc)
-                if last:
-                    break
-                time.sleep(self._retry_delay if has_stand_in else 3 * self._retry_delay)
-            logger.warning("%s: %s; trying %s", self.name, error, attempts[number + 1])
-        raise ProviderError(f"{self.name}: {error}")
+                for text in self._stream_model(model, system_prompt, user_prompt, dropped):
+                    report((number, "text", text))
+            except _EffortRefusedError as exc:
+                logger.info("%s; using %s", exc, _LEAST_EFFORT)
+                self._efforts[model] = _LEAST_EFFORT
+                for text in self._stream_model(model, system_prompt, user_prompt, dropped):
+                    report((number, "text", text))
+            report((number, "end", None))
+        except _ModelBusyError as exc:
+            report((number, "busy", exc))
+        except httpx.TimeoutException:
+            report((number, "silent", f"{model} timed out"))
+        except Exception as exc:
+            report((number, "rejected", exc))
 
     def _stream_model(
-        self, model: str, system_prompt: str, user_prompt: str, first_wait: float
+        self, model: str, system_prompt: str, user_prompt: str, dropped: threading.Event
     ) -> Iterator[str]:
-        """One attempt with one model.
+        """One attempt with one model, abandoned when ``dropped`` is set.
 
         Raises:
             _ModelBusyError: Nothing was written yet and a retry may help.
-            httpx.TimeoutException: Nothing was written within ``first_wait``.
+            httpx.TimeoutException: The model went silent.
             ProviderError: The request failed for good, or stopped part-way.
         """
         payload: dict[str, Any] = {
@@ -186,36 +410,46 @@ class OpenAICompatibleProvider:
             "max_tokens": self._max_tokens,
             "stream": True,
         }
-        if self._reasoning_effort:
-            payload["reasoning_effort"] = self._reasoning_effort
+        effort = self._efforts[model]
+        if effort:
+            payload["reasoning_effort"] = effort
         headers = {"Authorization": f"Bearer {self._api_key}"}
         url = f"{self._base_url}/chat/completions"
         started = False
         finish = ""
+        broken = ""
         try:
-            with (
-                httpx.Client(timeout=first_wait, transport=self._transport) as client,
-                client.stream("POST", url, json=payload, headers=headers) as response,
-            ):
+            with self._client.stream("POST", url, json=payload, headers=headers) as response:
                 if response.status_code >= 400:
                     body = response.read().decode("utf-8", "replace")
-                    detail = " ".join(body.split())[:400]  # one log line
+                    # One log line, long enough to name the quota that ran out.
+                    detail = " ".join(body.split())[:700]
                     message = f"{model} returned {response.status_code}: {detail}"
+                    reducible = response.status_code == 400 and effort not in ("", _LEAST_EFFORT)
+                    if reducible and _EFFORT_REFUSED.search(detail):
+                        raise _EffortRefusedError(message)
+                    if response.status_code == 429:
+                        self._resting[model] = time.monotonic() + _rest_after(detail)
                     # Providers retire models: 404, or 400 "decommissioned".
                     retired = response.status_code == 404 or "decommissioned" in detail
                     if retired or response.status_code in _BUSY_STATUS:
                         raise _ModelBusyError(message)
-                    raise ProviderError(f"{self.name}: {message}")
+                    raise ProviderError(message)
                 for line in response.iter_lines():
+                    if dropped.is_set():
+                        return
                     if not line.startswith("data:"):
                         continue
                     data = line[len("data:") :].strip()
                     if data == "[DONE]":
                         break
                     try:
-                        choices = json.loads(data).get("choices") or []
+                        event = json.loads(data)
+                        choices = event.get("choices") or []
                     except (json.JSONDecodeError, AttributeError):
                         continue
+                    if event.get("error"):
+                        broken = " ".join(str(event["error"]).split())[:300]
                     if not choices:
                         continue
                     finish = choices[0].get("finish_reason") or finish
@@ -223,17 +457,20 @@ class OpenAICompatibleProvider:
                     if delta:
                         started = True
                         yield delta
-        except httpx.TimeoutException as exc:
-            if started:
-                raise ProviderError(f"{self.name}: {model} stalled part-way") from exc
+        except httpx.TimeoutException:
             raise
         except httpx.HTTPError as exc:
             if started:
-                raise ProviderError(f"{self.name}: {model} broke off: {exc}") from exc
+                raise ProviderError(f"{model} broke off: {exc}") from exc
             raise _ModelBusyError(f"{model} transport error: {exc}") from exc
         if not started:
             # Not the same as "the documents do not say": never show it as such.
-            raise _ModelBusyError(f"{model} returned no text (finish reason: {finish or 'none'})")
+            reason = broken or f"finish reason: {finish or 'none'}"
+            raise _ModelBusyError(f"{model} returned no text ({reason})")
+        if not finish or broken:
+            # The connection closed quietly part-way. Half a sentence must not
+            # pass for the whole rule.
+            raise ProviderError(f"{model} broke off: {broken or 'no finish reason'}")
         if finish == "length":
             logger.warning("%s: answer cut off at %d tokens", model, self._max_tokens)
             yield TRUNCATION_NOTICE
@@ -316,12 +553,15 @@ class StubProvider:
                 return line[len("QUESTION:") :].strip()
         return ""
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+    def stream(
+        self, system_prompt: str, user_prompt: str, second_look: bool = False
+    ) -> Iterator[str]:
         """Yield a deterministic extractive answer.
 
         Args:
             system_prompt: Ignored.
             user_prompt: Assembled prompt containing the numbered context blocks.
+            second_look: Ignored.
 
         Yields:
             Answer text in a few chunks, to exercise the streaming path.
@@ -367,7 +607,9 @@ class UnavailableProvider:
         self.error = error
         self.model = ""
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+    def stream(
+        self, system_prompt: str, user_prompt: str, second_look: bool = False
+    ) -> Iterator[str]:
         """Raise the configuration error."""
         raise self.error
         yield ""  # pragma: no cover - makes this a generator
@@ -382,6 +624,7 @@ def build_provider(
     max_tokens: int = 4000,
     timeout: float = 60,
     reasoning_effort: str = "",
+    backup_after: float | None = None,
 ) -> LLMProvider:
     """Construct the configured provider.
 
@@ -394,6 +637,8 @@ def build_provider(
         max_tokens: Output token cap.
         timeout: Per-request timeout in seconds.
         reasoning_effort: For models that reason before answering.
+        backup_after: Seconds of silence before a stand-in is asked as well;
+            ``None`` for the provider's usual time.
 
     Returns:
         A provider implementing :class:`LLMProvider`.
@@ -426,8 +671,11 @@ def build_provider(
             temperature=temperature,
             max_tokens=max_tokens,
             timeout=timeout,
-            # Gemini models reason at length by default, which is slow and
-            # uses up the response cap; quoting passages does not need it.
-            reasoning_effort=reasoning_effort or ("low" if provider == "gemini" else ""),
+            # Gemini models reason before answering by default, which delays
+            # the first word by seconds; quoting passages does not need it.
+            reasoning_effort=reasoning_effort or ("minimal" if provider == "gemini" else ""),
+            backup_after=_QUICK_PROVIDERS.get(provider, _BACKUP_AFTER_SECONDS)
+            if backup_after is None
+            else backup_after,
         )
     raise ProviderError(f"unknown LLM_PROVIDER: {provider!r}")

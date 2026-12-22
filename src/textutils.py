@@ -1,12 +1,13 @@
-"""Shared lexical helpers.
+"""Shared text helpers.
 
-Used by the offline stub provider and by the offline judge. Both need the same
+The lexical ones are used by the offline stub provider and by the offline judge. Both need the same
 notion of "content word" so that their thresholds mean the same thing.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 _WORD_RE = re.compile(r"[a-z0-9][a-z0-9,./%-]*")
 
@@ -38,3 +39,22 @@ def content_words(text: str, min_length: int = 3) -> set[str]:
         if len(token) >= min_length and token not in STOPWORDS:
             words.add(token)
     return words
+
+
+class _Restart(str):
+    """See :data:`RESTART`."""
+
+
+#: Yielded when an answer broke off part-way and is being written again: the
+#: text so far is void, and what follows is the answer from its beginning.
+RESTART = _Restart()
+
+
+def collect(deltas: Iterator[str]) -> str:
+    """Join a streamed completion, leaving out anything that was restarted."""
+    parts: list[str] = []
+    for delta in deltas:
+        if delta is RESTART:
+            parts.clear()
+        parts.append(delta)
+    return "".join(parts)
