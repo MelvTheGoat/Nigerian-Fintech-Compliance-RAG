@@ -127,6 +127,12 @@ class Database:
         finally:
             session.close()
 
+    def become(self, other: Database) -> None:
+        """Serve ``other``'s data from now on; sessions already open finish first."""
+        previous = self.engine
+        self.url, self.engine, self._sessionmaker = other.url, other.engine, other._sessionmaker
+        previous.dispose()
+
     def last_checked(self) -> dict[str, datetime]:
         """When each regulator's own listing was last read successfully.
 

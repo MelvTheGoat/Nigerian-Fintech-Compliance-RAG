@@ -78,9 +78,25 @@ jobs:
           curl -fsS localhost:8000/ | grep -qi "rulebook"
           curl -fsSI localhost:8000/ | grep -qi "content-security-policy"
 
+      # The way a host that stops when idle runs it: nothing stored, the
+      # published library loaded on start, 4 GB in all.
+      - name: Start from the published library
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/library/library-ready.tar.gz"
+          if ! curl -fsSL -o /dev/null "$url.sha256"; then
+            echo "::notice::No ready-to-serve library is published yet; skipped."
+            exit 0
+          fi
+          docker run -d --name idle -p 8080:8080 --memory 4g --tmpfs /app/data:uid=10001 \
+            -e PORT=8080 -e LIBRARY_MODE=published -e PUBLISHED_URL="$url" -e LLM_PROVIDER=stub app:ci
+          for i in $(seq 1 90); do curl -fsS localhost:8080/api/ready && break; sleep 1; done
+          curl -fsS localhost:8080/api/ready
+          curl -fsS localhost:8080/api/search -H 'Content-Type: application/json' \
+            -d '{"query": "deadline for reporting a personal data breach"}' | grep -q "72"
+
       - name: Logs
         if: failure()
-        run: docker logs app
+        run: docker logs app; docker logs idle || true
 
       # Every change on main is published as a ready-to-run image:
       #   docker pull ghcr.io/<owner>/<repo>:latest

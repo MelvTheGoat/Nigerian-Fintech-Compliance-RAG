@@ -34,7 +34,7 @@ class FastEmbedReranker:
         model_name: str,
         cache_dir: Path | None = None,
         threads: int | None = None,
-        batch_size: int = 16,
+        batch_size: int = 4,
     ) -> None:
         """Load (and on first use, download) the cross-encoder.
 
@@ -66,7 +66,14 @@ class FastEmbedReranker:
         """
         if not passages:
             return []
-        return [float(s) for s in self._model.rerank(query, passages, batch_size=self.batch_size)]
+        # Every pair in a batch is padded to the longest one, so passages of
+        # similar length go together: the same scores for less work.
+        order = sorted(range(len(passages)), key=lambda i: len(passages[i]))
+        ranked = self._model.rerank(query, [passages[i] for i in order], batch_size=self.batch_size)
+        scores = [0.0] * len(passages)
+        for i, score in zip(order, ranked, strict=True):
+            scores[i] = float(score)
+        return scores
 
 
 def build_reranker(

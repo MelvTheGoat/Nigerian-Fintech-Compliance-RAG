@@ -58,6 +58,7 @@ from src.retrieval.index import RetrievedPassage
 from src.retrieval.manager import IndexManager
 from src.retrieval.rerank import build_reranker
 from src.sync.pipeline import SyncAlreadyRunningError, SyncPipeline
+from src.sync.published import PublishedLibrary, describe_feedback
 from src.sync.scheduler import SyncScheduler
 from src.sync.snapshot import seed_if_empty
 
@@ -91,6 +92,7 @@ class Services:
         index: IndexManager,
         provider: LLMProvider,
         run_scheduler: bool | None = None,
+        published: PublishedLibrary | None = None,
     ) -> None:
         """Wire the services; nothing heavy happens until :meth:`start`."""
         self.settings = settings
@@ -104,7 +106,10 @@ class Services:
             settings.rate_limit_window_seconds,
             settings.daily_request_cap,
         )
+        self.published = published
         self.run_scheduler = settings.sync_enabled if run_scheduler is None else run_scheduler
+        if published is not None:  # the library is updated where it is published
+            self.run_scheduler = False
         self.scheduler: SyncScheduler | None = None
         self.startup_error = ""
         self.started_at = time.time()
@@ -113,10 +118,18 @@ class Services:
     @classmethod
     def from_settings(cls, settings: Settings) -> Services:
         """Build production services from settings."""
-        db = get_database(settings.database_url)
+        published: PublishedLibrary | None = None
+        if settings.library_mode == "published":
+            db = Database(f"sqlite:///{settings.data_dir / 'visitors.db'}")
+            published = PublishedLibrary(
+                db, settings.published_url, settings.data_dir / "published"
+            )
+        else:
+            db = get_database(settings.database_url)
         index = IndexManager(
             db,
             settings,
+            loader=published.load_index if published else None,
             embedder_factory=lambda: build_embedder(
                 settings.embedding_backend,
                 settings.embedding_model,
@@ -145,11 +158,14 @@ class Services:
         except ProviderError as exc:
             logger.warning("language model unavailable: %s", exc)
             provider = UnavailableProvider(exc)
-        return cls(settings, db, index, provider)
+        return cls(settings, db, index, provider, published=published)
 
     # ------------------------------------------------------------- lifecycle
     def start(self) -> None:
         """Load models and index in the background, then start the scheduler."""
+        if self.published is not None:
+            self._start_published(self.published)
+            return
 
         def warm() -> None:
             try:
@@ -171,8 +187,28 @@ class Services:
 
         threading.Thread(target=warm, name="startup", daemon=True).start()
 
+    def _start_published(self, published: PublishedLibrary) -> None:
+        """Load everything before accepting visitors.
+
+        Pay-per-use hosts hold a visitor's request until the server listens,
+        and give it full CPU only until then. A server that cannot load the
+        library must not start: the host keeps the previous one, or retries.
+        """
+        models = threading.Thread(target=lambda: self.index.reranker, name="models", daemon=True)
+        models.start()
+        published.load_first()
+        self.index.reload(force=True)
+        models.join()
+        self.engine.prepare("warm up")
+        published.watch(
+            lambda: self.index.reload(force=True),
+            min(self.settings.sync_interval_hours, 1.0) * 3600,
+        )
+
     def stop(self) -> None:
         """Stop background threads."""
+        if self.published is not None:
+            self.published.stop()
         if self.scheduler is not None:
             self.scheduler.stop()
         self.index.stop()
@@ -202,6 +238,10 @@ class Services:
 
         def target() -> None:
             try:
+                if self.published is not None:
+                    if self.published.refresh():
+                        self.index.reload(force=True)
+                    return
                 self.run_sync(trigger, sources)
             except SyncAlreadyRunningError as exc:
                 logger.info("manual sync skipped: %s", exc)
@@ -674,7 +714,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
                 .first()
             )
             payload: dict[str, Any] = {
-                "enabled": services.run_scheduler,
+                "enabled": services.run_scheduler or services.published is not None,
                 "interval_hours": services.settings.sync_interval_hours,
                 "running": running.to_summary() if running else None,
                 "last_success": last_ok.to_summary() if last_ok else None,
@@ -762,6 +802,17 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
             )
             session.add(row)
             session.flush()
+            if services.published is not None:
+                logger.info(
+                    describe_feedback(
+                        {
+                            "rating": row.rating,
+                            "question": row.question,
+                            "comment": row.comment,
+                            "sources": row.sources,
+                        }
+                    )
+                )
             return {"id": row.id}
 
     # ------------------------------------------------------------ admin

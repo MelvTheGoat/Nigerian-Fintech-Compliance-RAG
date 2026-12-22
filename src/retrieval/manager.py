@@ -33,6 +33,7 @@ class IndexManager:
         reranker: Reranker | None = None,
         embedder_factory: Callable[[], Embedder] | None = None,
         reranker_factory: Callable[[], Reranker | None] | None = None,
+        loader: Callable[[str], CorpusIndex] | None = None,
     ) -> None:
         """Wire the manager. Models are built lazily from the factories.
 
@@ -43,6 +44,8 @@ class IndexManager:
             reranker: A ready reranker (tests), or ``None`` to use the factory.
             embedder_factory: Builds the query embedder on first use.
             reranker_factory: Builds the reranker on first use.
+            loader: Makes the index for an embedder id; by default it is built
+                from the database.
         """
         self.db = db
         self.settings = settings
@@ -50,6 +53,7 @@ class IndexManager:
         self._reranker = reranker
         self._embedder_factory = embedder_factory
         self._reranker_factory = reranker_factory
+        self._loader = loader or (lambda embedder_id: CorpusIndex.load(db, embedder_id))
         self._reranker_loaded = reranker is not None or reranker_factory is None
         self._index: CorpusIndex | None = None
         self._model_lock = threading.Lock()
@@ -112,7 +116,7 @@ class IndexManager:
             ):
                 return False
             try:
-                self._index = CorpusIndex.load(self.db, embedder_id)
+                self._index = self._loader(embedder_id)
                 self.last_error = ""
             except Exception as exc:
                 self.last_error = f"{type(exc).__name__}: {exc}"

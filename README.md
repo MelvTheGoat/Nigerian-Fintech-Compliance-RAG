@@ -114,7 +114,13 @@ about 125 MB compressed — as the release
 refreshed after every run. It needs no secrets or setup: it starts from the
 last published copy and adds what changed. A new server with an empty
 database loads it on first boot (`SEED_URL`) and is answering within minutes;
-its own updater takes over from there. User feedback and server history are
+its own updater takes over from there.
+
+The same release holds the library *ready to serve*, with its search index
+finished (`library-ready.tar.gz`). A server on a host that stops when idle
+loads that on every start instead (`LIBRARY_MODE=published`): it is answering
+in about ten seconds, always has the latest published library, and gives the
+same results. See [free hosting](DEPLOY.md#free-google-cloud-run). User feedback and server history are
 never published.
 
 ### When a regulator's website cannot be reached
@@ -173,7 +179,7 @@ Quickest: the published image, one container, SQLite on a volume.
 
 ```bash
 docker run -d -p 8000:8000 -v library:/app/data \
-  -e LLM_PROVIDER=groq -e LLM_API_KEY=your-key \
+  -e LLM_PROVIDER=gemini -e LLM_API_KEY=your-key \
   ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:latest
 ```
 
@@ -277,11 +283,12 @@ explanation in [`.env.example`](.env.example). The ones that matter most:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | `groq`, empty, provider default | Language model |
+| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | `stub`, empty, provider default | Language model: `gemini`, `groq` or `openai` |
 | `DATABASE_URL` | SQLite in `data/` | Use PostgreSQL in production |
 | `SYNC_ENABLED` | `1` | Run the updater inside the API process |
 | `SYNC_INTERVAL_HOURS` | `6` | How often to check the regulators |
 | `SEED_URL` | the published library | Loaded on first boot when the database is empty |
+| `LIBRARY_MODE` | `own` (`published` on Cloud Run) | `published` serves the ready-made library and stores nothing, for hosts that stop when idle |
 | `SYNC_RECHECK_DAYS` | `30` | How often to re-download known files to catch silent replacements |
 | `ENABLE_RERANKER` | `1` | Cross-encoder re-scoring; off is faster, less precise |
 | `ADMIN_TOKEN` | empty | Enables the admin endpoints |

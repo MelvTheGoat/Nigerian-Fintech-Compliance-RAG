@@ -23,6 +23,7 @@ DEFAULT_SEED_URL = (
     "https://github.com/MelvTheGoat/Nigerian-Fintech-Compliance-RAG"
     "/releases/download/library/library.sqlite.gz"
 )
+DEFAULT_PUBLISHED_URL = DEFAULT_SEED_URL.replace("library.sqlite.gz", "library-ready.tar.gz")
 
 
 def _env(name: str, default: str = "") -> str:
@@ -141,6 +142,17 @@ class Settings:
     #: Ready-built library loaded on first boot when the database is empty
     #: (published by the GitHub Actions updater). Empty disables seeding.
     seed_url: str = field(default_factory=lambda: _env("SEED_URL", DEFAULT_SEED_URL))
+    #: ``own``: keep a database here and update it from the regulators' websites.
+    #: ``published``: serve the ready-made library the GitHub Actions updater
+    #: publishes, for hosts that stop when idle and have no disk. Chosen by
+    #: itself on Google Cloud Run (which sets ``K_SERVICE``) without a database.
+    library_mode: str = field(
+        default_factory=lambda: (
+            _env("LIBRARY_MODE").lower()
+            or ("published" if _env("K_SERVICE") and not _env("DATABASE_URL") else "own")
+        )
+    )
+    published_url: str = field(default_factory=lambda: _env("PUBLISHED_URL", DEFAULT_PUBLISHED_URL))
     sync_sources: list[str] = field(default_factory=lambda: _env_list("SYNC_SOURCES", "cbn,ndpc"))
     sync_recheck_days: int = field(default_factory=lambda: _env_int("SYNC_RECHECK_DAYS", 30))
     sync_workers: int = field(default_factory=lambda: _env_int("SYNC_WORKERS", 4))

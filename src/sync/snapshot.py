@@ -51,7 +51,8 @@ def _tables() -> list[Table]:
     return [Base.metadata.tables[name] for name in SNAPSHOT_TABLES]
 
 
-def _sha256(path: Path) -> str:
+def sha256_of(path: Path) -> str:
+    """SHA-256 of a file, in hexadecimal."""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1 << 20), b""):
@@ -59,12 +60,17 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _copy(source: Engine, target: Engine, tables: list[Table]) -> dict[str, int]:
-    """Copy every row of ``tables`` from ``source`` to ``target`` in one transaction.
+def copy_library(
+    source: Engine, target: Engine, leave_out: dict[str, set[str]] | None = None
+) -> dict[str, int]:
+    """Copy the library's tables from ``source`` to ``target`` in one transaction.
 
     Only columns present on both sides are copied, so a snapshot written by an
-    older or newer version still loads; columns it lacks get their defaults.
+    older or newer version still loads; columns it lacks, and those named in
+    ``leave_out`` (by table), get their defaults.
     """
+    tables = _tables()
+    skipped = leave_out or {}
     counts: dict[str, int] = {}
     source_columns = {
         name: {c["name"] for c in inspect(source).get_columns(name)}
@@ -75,7 +81,8 @@ def _copy(source: Engine, target: Engine, tables: list[Table]) -> dict[str, int]
         raise SnapshotError("the snapshot does not contain a library")
     with source.connect() as reader, target.begin() as writer:
         for table in tables:
-            columns = [c for c in table.columns if c.name in source_columns.get(table.name, set())]
+            available = source_columns.get(table.name, set()) - skipped.get(table.name, set())
+            columns = [c for c in table.columns if c.name in available]
             counts[table.name] = 0
             if not columns:
                 continue
@@ -122,7 +129,7 @@ def export_snapshot(db: Database, out: Path) -> dict[str, Any]:
         target = create_engine(f"sqlite:///{plain}")
         try:
             Base.metadata.create_all(target, tables=_tables())
-            counts = _copy(db.engine, target, _tables())
+            counts = copy_library(db.engine, target)
             with target.connect() as connection:
                 connection.execution_options(isolation_level="AUTOCOMMIT").exec_driver_sql("VACUUM")
         finally:
@@ -130,7 +137,7 @@ def export_snapshot(db: Database, out: Path) -> dict[str, Any]:
         packed = Path(tmp) / "library.sqlite.gz"
         with plain.open("rb") as src, gzip.open(packed, "wb", compresslevel=6) as dst:
             shutil.copyfileobj(src, dst, 1 << 20)
-        checksum = _sha256(packed)
+        checksum = sha256_of(packed)
         packed.replace(out)
     Path(f"{out}.sha256").write_text(f"{checksum}  {out.name}\n", encoding="utf-8")
     return {"tables": counts, "bytes": out.stat().st_size, "sha256": checksum}
@@ -179,7 +186,7 @@ def import_snapshot(db: Database, source: str, timeout: float = 900.0) -> dict[s
     with tempfile.TemporaryDirectory() as tmp:
         packed = Path(tmp) / "library.sqlite.gz"
         expected = _fetch(source, packed, timeout)
-        if expected and _sha256(packed) != expected:
+        if expected and sha256_of(packed) != expected:
             raise SnapshotError("the snapshot is corrupt (checksum mismatch)")
         plain = Path(tmp) / "library.sqlite"
         try:
@@ -189,7 +196,7 @@ def import_snapshot(db: Database, source: str, timeout: float = 900.0) -> dict[s
             raise SnapshotError(f"the snapshot could not be unpacked: {exc}") from exc
         engine = create_engine(f"sqlite:///{plain}")
         try:
-            counts = _copy(engine, db.engine, _tables())
+            counts = copy_library(engine, db.engine)
         finally:
             engine.dispose()
     db.bump_corpus_version()

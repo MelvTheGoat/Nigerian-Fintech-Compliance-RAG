@@ -68,7 +68,7 @@ class FastEmbedEmbedder:
         from fastembed import TextEmbedding
 
         self.model_name = model_name
-        self.embedder_id = f"fastembed:{model_name}"
+        self.embedder_id = embedder_id_for("fastembed", model_name)
         self.batch_size = batch_size
         self._model = TextEmbedding(
             model_name=model_name,
@@ -139,6 +139,11 @@ class HashingEmbedder:
     def encode_query(self, text: str) -> np.ndarray:
         """Embed a query exactly like a document."""
         return self.encode_documents([text])[0]
+
+
+def embedder_id_for(backend: str, model_name: str) -> str:
+    """The id stored with vectors from this backend and model, without loading it."""
+    return HashingEmbedder.embedder_id if backend == "hashing" else f"{backend}:{model_name}"
 
 
 def build_embedder(

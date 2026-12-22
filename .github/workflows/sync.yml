@@ -5,7 +5,9 @@ name: Regulator sync
 # Every six hours GitHub runs the same update the API's built-in scheduler runs
 # and publishes the result as a ready-built library: the release "library",
 # file library.sqlite.gz. New servers load it on first boot (SEED_URL), so they
-# can answer questions within minutes instead of building for hours.
+# can answer questions within minutes instead of building for hours. Beside it,
+# library-ready.tar.gz holds the same library with its search index finished,
+# for hosts that stop when idle and start from nothing (LIBRARY_MODE=published).
 #
 # Optional: set the repository secret DATABASE_URL (a PostgreSQL URL reachable
 # from the internet) to update a production database directly as well. Without
@@ -26,6 +28,7 @@ on:
 
 permissions:
   contents: write  # to publish the library release
+  actions: write  # to keep this schedule on (last step)
 
 concurrency:
   group: regulator-sync
@@ -106,8 +109,16 @@ jobs:
               --notes "Ready-built library of CBN and NDPC documents, refreshed automatically every six hours. New servers load it on first boot."
           fi
           gh release upload library library.sqlite.gz library.sqlite.gz.sha256 --clobber
+          python -m src.cli publish library-ready.tar.gz
+          gh release upload library library-ready.tar.gz library-ready.tar.gz.sha256 --clobber
 
       # GitHub emails the owner when a scheduled run fails, so a regulator that
       # stays unreachable does not go unnoticed.
       - name: Check that both regulators were reached this week
         run: python -m src.cli freshness --max-age-days 7
+
+      # GitHub switches a schedule off after 60 days without a commit. Turning
+      # it on again while it is on starts that count from zero.
+      - name: Keep the schedule on
+        if: always() && github.event_name == 'schedule'
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/sync.yml/enable"

@@ -24,6 +24,7 @@ import hashlib
 import logging
 import re
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
@@ -191,20 +192,24 @@ class CorpusIndex:
         version: int,
         embedder_id: str,
         documents: list[DocumentInfo],
-        chunk_ids: list[str],
+        chunk_ids: Sequence[str],
         doc_index: np.ndarray,
         ordinals: np.ndarray,
-        sections: list[str],
-        section_numbers: list[str],
+        sections: Sequence[str],
+        section_numbers: Sequence[str],
         page_starts: np.ndarray,
         page_ends: np.ndarray,
-        texts: list[str],
+        texts: Sequence[str],
         vectors: np.ndarray,
         has_vector: np.ndarray,
+        text_keys: np.ndarray | None = None,
+        bm25: bm25s.BM25 | None = None,
     ) -> None:
         """Build the keyword index over already-loaded passages.
 
-        Use :meth:`load` to build one from the database.
+        Use :meth:`load` to build one from the database, or
+        :func:`src.retrieval.storage.open_index` to open a saved one, which
+        passes ``text_keys`` and ``bm25`` so that nothing is computed again.
         """
         self.version = version
         self.embedder_id = embedder_id
@@ -222,14 +227,18 @@ class CorpusIndex:
         self.loaded_at = time.time()
 
         self._doc_position = {doc.id: i for i, doc in enumerate(documents)}
-        self._text_keys = np.array([_text_key(t) for t in texts], dtype=np.uint64)
-        self._bm25 = bm25s.BM25()
-        if texts:
-            self._bm25.index(
-                [tokenize(self.embedding_text(i)) for i in range(len(texts))],
-                show_progress=False,
-            )
-        self._vocab = set(self._bm25.vocab_dict) if texts else set()
+        if text_keys is None:
+            text_keys = np.array([_text_key(t) for t in texts], dtype=np.uint64)
+        self.text_keys = text_keys
+        if bm25 is None:
+            bm25 = bm25s.BM25()
+            if texts:
+                bm25.index(
+                    [tokenize(self.embedding_text(i)) for i in range(len(texts))],
+                    show_progress=False,
+                )
+        self.bm25 = bm25
+        self._vocab: dict[str, int] = bm25.vocab_dict if texts else {}
 
     # ------------------------------------------------------------------ load
     @classmethod
@@ -429,7 +438,7 @@ class CorpusIndex:
         tokens = [t for t in tokenize(query) if t in self._vocab]
         if not tokens or not self.texts:
             return []
-        scores = np.asarray(self._bm25.get_scores(tokens), dtype=np.float32)
+        scores = np.asarray(self.bm25.get_scores(tokens), dtype=np.float32)
         if mask is not None:
             scores = np.where(mask, scores, 0.0)
         positive = int((scores > 0).sum())
@@ -503,7 +512,7 @@ class CorpusIndex:
             max_per_document = 0  # the reader chose the documents
         pre_cap = max_per_document * 4 if max_per_document else 0
         for idx, score in fused:
-            key = int(self._text_keys[idx])
+            key = int(self.text_keys[idx])
             if key in seen_text:
                 continue
             doc = int(self.doc_index[idx])

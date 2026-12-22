@@ -12,8 +12,48 @@ The service is one Docker image with two roles:
 
 They share one database. Use PostgreSQL for anything beyond a single machine.
 
-Two layouts are covered below: a single server with Docker Compose, which is
-the simplest to run, and Google Cloud Run with a managed PostgreSQL.
+To run it for free, start with the next section. Two larger layouts are covered
+further down: a single server with Docker Compose, and Google Cloud Run with
+its own PostgreSQL.
+
+---
+
+## Free: Google Cloud Run
+
+The full service, with the same models and answers as any other deployment.
+Cloud Run stops it when nobody is using it and starts it for the next visitor,
+so it only counts the seconds spent working, and a monthly allowance of those
+is [free](https://cloud.google.com/run/pricing): 180,000 vCPU-seconds, 360,000
+GiB-seconds and 2 million requests. With the settings below a question uses
+about 36 vCPU-seconds, so the allowance covers a few thousand questions a
+month.
+
+You need a Google Cloud project with billing turned on, which takes a payment
+card. Open <https://shell.cloud.google.com>, choose the project, and paste:
+
+```bash
+read -rsp "Gemini key: " KEY && gcloud run deploy compliance \
+  --image ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:latest \
+  --region europe-west1 --allow-unauthenticated \
+  --cpu 4 --memory 4Gi --execution-environment gen2 \
+  --min-instances 0 --max-instances 1 --concurrency 20 --timeout 300 \
+  --set-env-vars "LLM_PROVIDER=gemini,LLM_API_KEY=$KEY"
+```
+
+It asks for the key without showing it, then prints the site's address.
+
+- **Updates.** The library needs nothing from you: the GitHub Actions updater
+  publishes it every six hours, and the server loads the latest on every start
+  and looks for a newer one every hour while it runs. To take a new version of
+  the *code*, run the command again.
+- **Waking up.** The first visitor after a quiet period waits while it starts;
+  others do not.
+- **Cost.** `--max-instances 1` limits how much can run at once, but Google
+  Cloud has no hard spending limit. Set a budget alert of $1 under **Billing →
+  Budgets & alerts**. Data sent to visitors is charged beyond a small
+  allowance: cents at this size.
+- **Ratings** left by visitors are written to the service's log, since nothing
+  is stored on the server.
 
 ---
 
@@ -24,7 +64,7 @@ with Docker and 4 GB of memory:
 
 ```bash
 docker run -d --restart unless-stopped -p 8000:8000 -v library:/app/data \
-  -e LLM_PROVIDER=groq -e LLM_API_KEY=your-key -e ADMIN_TOKEN=a-long-secret \
+  -e LLM_PROVIDER=gemini -e LLM_API_KEY=your-key -e ADMIN_TOKEN=a-long-secret \
   ghcr.io/melvthegoat/nigerian-fintech-compliance-rag:latest
 ```
 
@@ -84,7 +124,7 @@ cp .env.example .env
 In `.env` set at least:
 
 ```bash
-LLM_PROVIDER=groq            # or gemini, or openai with LLM_BASE_URL
+LLM_PROVIDER=gemini          # or groq, or openai with LLM_BASE_URL
 LLM_API_KEY=...
 ADMIN_TOKEN=$(openssl rand -hex 32)
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
@@ -126,7 +166,10 @@ update re-processes stored files on its own.
 
 ---
 
-## Option B: Google Cloud Run
+## Option B: Google Cloud Run with its own database
+
+For several servers at once, or to keep ratings and history. For a small site
+the [free setup](#free-google-cloud-run) above is simpler.
 
 Cloud Run scales to zero and pauses CPU between requests, so the API's
 built-in scheduler cannot be relied on there. Run the API with
@@ -169,7 +212,7 @@ gcloud run deploy compliance-api \
   --image $IMAGE --region $REGION --allow-unauthenticated \
   --cpu 2 --memory 4Gi --concurrency 20 --timeout 300 \
   --min-instances 0 --max-instances 4 \
-  --set-env-vars LLM_PROVIDER=groq,SYNC_ENABLED=0,CORS_ORIGINS=https://your-domain.example \
+  --set-env-vars LLM_PROVIDER=gemini,SYNC_ENABLED=0,CORS_ORIGINS=https://your-domain.example \
   --set-secrets DATABASE_URL=database-url:latest,LLM_API_KEY=llm-api-key:latest,ADMIN_TOKEN=admin-token:latest
 ```
 

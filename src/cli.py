@@ -4,6 +4,7 @@
     python -m src.cli sync --source ndpc   # one regulator only
     python -m src.cli stats                # what is in the corpus
     python -m src.cli catalog              # write data/catalog.jsonl (provenance)
+    python -m src.cli publish              # write the ready-to-serve library
     python -m src.cli serve                # start the API (with the scheduler)
     python -m src.cli worker               # keep the corpus current without the API
 
@@ -164,6 +165,23 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_publish(args: argparse.Namespace) -> int:
+    """Write the ready-to-serve library (documents and finished search index)."""
+    from src.retrieval.embedder import embedder_id_for
+    from src.sync.published import export_published
+    from src.sync.snapshot import SnapshotError
+
+    settings = get_settings()
+    embedder_id = embedder_id_for(settings.embedding_backend, settings.embedding_model)
+    try:
+        result = export_published(get_database(), embedder_id, Path(args.output))
+    except SnapshotError as exc:
+        print(f"not written: {exc}")
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def cmd_seed(args: argparse.Namespace) -> int:
     """Load a published library snapshot into an empty database."""
     from src.sync.snapshot import SnapshotError, import_snapshot
@@ -266,6 +284,10 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot = sub.add_parser("snapshot", help="write the library to a compressed snapshot")
     snapshot.add_argument("output", nargs="?", default="library.sqlite.gz")
     snapshot.set_defaults(func=cmd_snapshot)
+
+    publish = sub.add_parser("publish", help="write the ready-to-serve library")
+    publish.add_argument("output", nargs="?", default="library-ready.tar.gz")
+    publish.set_defaults(func=cmd_publish)
 
     seed = sub.add_parser("seed", help="load a library snapshot into an empty database")
     seed.add_argument("--from", dest="source", default="", help="URL or file (default SEED_URL)")
