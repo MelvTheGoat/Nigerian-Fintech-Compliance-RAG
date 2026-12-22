@@ -1,0 +1,83 @@
+name: Deploy
+
+# Puts the site online on Modal (deploy/modal_app.py), and again after every
+# change on main that passes CI. The library is not part of this: a running
+# site loads each new one by itself.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   MODAL_TOKEN_ID, MODAL_TOKEN_SECRET   from Modal: Settings > API Tokens
+#   LLM_API_KEY                          the language-model key (Gemini)
+# Without them it does nothing.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        run: |
+          missing=""
+          for name in MODAL_TOKEN_ID MODAL_TOKEN_SECRET LLM_API_KEY; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -z "$missing" ]; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "::error::Add these repository secrets first:$missing"
+            exit 1
+          else
+            echo "::notice::Not deployed: no secret named$missing"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'yes'
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - uses: actions/setup-python@v5
+        if: steps.secrets.outputs.ready == 'yes'
+        with:
+          python-version: "3.12"
+
+      - name: Deploy
+        if: steps.secrets.outputs.ready == 'yes'
+        run: |
+          pip install --quiet modal==1.7.1
+          IMAGE_TAG="${COMMIT::7}" modal deploy deploy/modal_app.py
+          python - <<'PY' >> "$GITHUB_ENV"
+          import modal
+          print("SITE=" + modal.Function.from_name("compliance", "web").get_web_url())
+          PY
+
+      - name: Open the site
+        if: steps.secrets.outputs.ready == 'yes'
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsSL --max-time 150 "$SITE/api/ready" && ready=yes && break
+            sleep 10
+          done
+          [ "$ready" = yes ] || { echo "::error::Deployed, but $SITE is not answering"; exit 1; }
+          echo "The site is online: $SITE" | tee -a "$GITHUB_STEP_SUMMARY"

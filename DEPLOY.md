@@ -18,6 +18,30 @@ its own PostgreSQL.
 
 ---
 
+## Free: Modal
+
+The full service, with the same models and answers as any other deployment.
+[Modal](https://modal.com) stops it when nobody is using it, starts it for the
+next visitor, and gives every account free credit each month, enough for a
+small site. GitHub puts it online, so there is nothing to install.
+
+1. Sign up at <https://modal.com> with GitHub.
+2. In Modal, open **Settings → API Tokens → New Token**. It shows a token ID
+   and a token secret.
+3. In this repository on GitHub, open **Settings → Secrets and variables →
+   Actions** and add three repository secrets: `MODAL_TOKEN_ID`,
+   `MODAL_TOKEN_SECRET`, and `LLM_API_KEY` (the Gemini key).
+4. Open **Actions → Deploy → Run workflow**. When it finishes, its summary
+   shows the site's address, ending in `.modal.run`.
+
+After that, every change on `main` that passes its checks is put online by
+itself, and the library is always the latest published one. The first visitor
+after a quiet period waits while the site starts. If you add a card to Modal,
+set a budget under its billing settings so it can never charge more than you
+allow. The settings are in [`deploy/modal_app.py`](deploy/modal_app.py).
+
+---
+
 ## Free: Google Cloud Run
 
 The full service, with the same models and answers as any other deployment.
@@ -29,7 +53,7 @@ about 36 vCPU-seconds, so the allowance covers a few thousand questions a
 month.
 
 You need a Google Cloud project with billing turned on, which takes a payment
-card. Open <https://shell.cloud.google.com>, choose the project, and paste:
+card; in some countries Google also asks for a deposit first. Open <https://shell.cloud.google.com>, choose the project, and paste:
 
 ```bash
 read -rsp "Gemini key: " KEY && gcloud run deploy compliance \
