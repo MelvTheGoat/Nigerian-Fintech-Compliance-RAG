@@ -84,6 +84,19 @@ def test_single_model_is_retried_once_then_reported() -> None:
     assert len(calls) == 2
 
 
+def test_the_first_model_is_asked_again_when_all_are_busy() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(json.loads(request.content)["model"])
+        if len(asked) == 1:
+            return httpx.Response(503, text="high demand, try again later")
+        return httpx.Response(429, text="quota") if len(asked) == 2 else reply("Answer [S1].")
+
+    assert "".join(provider(handler).stream("s", "u")) == "Answer [S1]."
+    assert asked == ["main", "spare", "main"]
+
+
 def test_an_empty_reply_is_an_error_not_a_refusal() -> None:
     with pytest.raises(ProviderError, match="no text"):
         list(provider(lambda _r: reply("", "length")).stream("s", "u"))

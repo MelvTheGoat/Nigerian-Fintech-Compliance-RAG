@@ -143,12 +143,13 @@ class OpenAICompatibleProvider:
         Raises:
             ProviderError: On any transport or API error.
         """
-        # With a single model, an overloaded reply earns one more try.
-        attempts = self.models if len(self.models) > 1 else self.models * 2
+        # When every model is overloaded, the first earns one more try: such
+        # spikes usually pass in seconds.
+        attempts = [*self.models, self.models[0]]
         error = ""
         for number, model in enumerate(attempts):
             last = number == len(attempts) - 1
-            has_stand_in = any(m != model for m in attempts[number + 1 :])
+            has_stand_in = number + 1 < len(self.models)
             timeout = min(self._timeout, _SWITCH_AFTER_SECONDS) if has_stand_in else self._timeout
             try:
                 yield from self._stream_model(model, system_prompt, user_prompt, timeout)
@@ -161,7 +162,7 @@ class OpenAICompatibleProvider:
                 error = str(exc)
                 if last:
                     break
-                time.sleep(self._retry_delay)
+                time.sleep(self._retry_delay if has_stand_in else 3 * self._retry_delay)
             logger.warning("%s: %s; trying %s", self.name, error, attempts[number + 1])
         raise ProviderError(f"{self.name}: {error}")
 
