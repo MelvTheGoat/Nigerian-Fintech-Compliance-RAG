@@ -71,7 +71,11 @@ marker, a section or clause number, a page, a reference number or a document tit
 
 3. RESPECT DATES AND STATUS. Each passage header gives the issuer, document type, \
 publication date, reference and status. When passages conflict, the more recent \
-binding instrument generally prevails: say which one and give both dates. Say plainly \
+binding instrument generally prevails: say which one and give both dates. Limits, fees \
+and deadlines are often reviewed: never state an older figure as the current rule when a \
+newer passage reviews that kind of figure, even under a slightly different name. Lead with \
+the newer figure, and mention the older one, if at all, as the earlier figure with its \
+date. Say plainly \
 when a cited document is an exposure draft (not yet in force) or has been superseded. \
 Name the instrument and clause the reader should look up (for example "Clause 3.6 of \
 the Regulations for the Operations of Non-Security Virtual Assets").
