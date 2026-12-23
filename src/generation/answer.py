@@ -161,13 +161,21 @@ class AnswerEngine:
         """
         system_prompt = build_system_prompt()
         user_prompt = build_user_prompt(prepared.question, prepared.passages, prepared.history)
+
+        def shorten(max_chars: int) -> str:
+            return build_user_prompt(
+                prepared.question, prepared.passages, prepared.history, max_chars
+            )
+
         text = ""
-        for delta in self.provider.stream(system_prompt, user_prompt):
+        for delta in self.provider.stream(system_prompt, user_prompt, shorten=shorten):
             text = "" if delta is RESTART else text + delta
             yield delta
         if INSUFFICIENT_CONTEXT_MARKER not in text or not prepared.passages:
             return
-        second = collect(self.provider.stream(system_prompt, user_prompt, second_look=True))
+        second = collect(
+            self.provider.stream(system_prompt, user_prompt, second_look=True, shorten=shorten)
+        )
         if INSUFFICIENT_CONTEXT_MARKER not in second:
             yield RESTART
             yield second

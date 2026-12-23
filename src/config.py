@@ -139,6 +139,13 @@ class Settings:
     llm_max_tokens: int = field(default_factory=lambda: _env_int("LLM_MAX_TOKENS", 4000))
     llm_reasoning_effort: str = field(default_factory=lambda: _env("LLM_REASONING_EFFORT"))
     llm_timeout_seconds: int = field(default_factory=lambda: _env_int("LLM_TIMEOUT_SECONDS", 90))
+    #: Another company, whose models stand in when the first one's cannot answer.
+    llm_backup_provider: str = field(
+        default_factory=lambda: _env("LLM_BACKUP_PROVIDER", "groq").lower()
+    )
+    llm_backup_api_key: str = field(default_factory=lambda: _env("LLM_BACKUP_API_KEY"))
+    llm_backup_model: str = field(default_factory=lambda: _env("LLM_BACKUP_MODEL"))
+    llm_backup_base_url: str = field(default_factory=lambda: _env("LLM_BACKUP_BASE_URL"))
     max_history_turns: int = field(default_factory=lambda: _env_int("MAX_HISTORY_TURNS", 6))
 
     # --- Automatic updates ----------------------------------------------------

@@ -30,8 +30,10 @@ server; [`eval/RESULTS.md`](eval/RESULTS.md) compares the two.
 2. Choose the **Free** plan.
 3. Under **Advanced**, set **Dockerfile Path** to `./Dockerfile.light` and
    **Health Check Path** to `/api/health`. Leave **Docker Command** empty.
-4. Add one environment variable, `LLM_API_KEY`, with your Gemini key.
-5. Deploy.
+4. Add the environment variable `LLM_API_KEY`, with your Gemini key.
+5. Optional: add `LLM_BACKUP_API_KEY`, with a free key from
+   <https://console.groq.com/keys>. Groq then answers when Gemini cannot.
+6. Deploy.
 
 Render puts every later change to `main` online by itself. (To run the
 finished image instead, choose **Existing Image** in step 1 and enter
@@ -47,6 +49,12 @@ Gemini is slow to respond. A free key allowed the main model 15 requests a
 minute and 500 a day when this was written (December 2026); past that, the
 stand-in models take over. When none of them can rank within six seconds, the
 answer is written from more of the unranked results.
+
+With a Groq key, two of Groq's models are asked after the first two of
+Gemini's. They have an allowance of their own, but a small one: the free plan
+counts text, 8,000 tokens a minute and 200,000 a day for each model. That is
+about one question a minute and 30 to 40 a day, so it covers a bad spell at
+Google, not a busy site.
 
 ---
 
@@ -343,7 +351,8 @@ model; until it finishes, search falls back to keyword ranking for passages
 that do not yet have a vector from the new model.
 
 **Changing the language model:** set `LLM_PROVIDER`, `LLM_MODEL` and
-`LLM_API_KEY`, then restart the API. On Gemini, `LLM_MODEL=gemini-4-hydrogen`
+`LLM_API_KEY`, then restart the API. `LLM_BACKUP_PROVIDER`,
+`LLM_BACKUP_MODEL` and `LLM_BACKUP_API_KEY` do the same for the backup. On Gemini, `LLM_MODEL=gemini-4-hydrogen`
 writes fuller answers than the default, at about five times the price and
 twice the wait. Run `python -m eval.run_eval --generate`
 against the new model before switching production over.
@@ -362,7 +371,7 @@ without `LLM_API_KEY`. Add it to the environment and restart.
 free allowance of every model is used up. Google resets it at midnight Pacific
 time, 8 or 9 in the morning in Nigeria. `/api/meta` lists the models and how
 long each is being left alone. For a higher limit, turn on billing for the
-key's project in Google AI Studio.
+key's project in Google AI Studio, or add a backup with `LLM_BACKUP_API_KEY`.
 
 **Answers say the language model is unavailable.** `LLM_API_KEY` is
 wrong, the provider is rate-limiting, or it has withdrawn the model. Search

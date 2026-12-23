@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 import pytest
@@ -14,6 +15,7 @@ from src.generation.providers import (
     OpenAICompatibleProvider,
     ProviderError,
     _rest_after,
+    build_backup,
     build_provider,
 )
 from src.textutils import RESTART, collect
@@ -258,7 +260,7 @@ def test_a_model_over_its_quota_is_left_alone_for_a_while() -> None:
     assert asked == ["main", "spare", "spare", "spare"]
     main, spare = client.availability()
     assert main["model"] == "main" and main["resting_seconds"] > 60
-    assert spare == {"model": "spare", "resting_seconds": 0}
+    assert spare == {"provider": "test", "model": "spare", "resting_seconds": 0}
 
 
 @pytest.mark.parametrize(
@@ -267,6 +269,8 @@ def test_a_model_over_its_quota_is_left_alone_for_a_while() -> None:
         ("limit: 15, requests per minute. Please retry in 15.04s.", 15.04),
         ("limit: 500, requests per day. Please retry in 42.1s.", 900),
         ("too many requests", 30),
+        ("on tokens per minute (TPM): Limit 8000. Please try again in 7.66s.", 7.66),
+        ("on requests per hour. Please try again in 1m2.5s.", 62.5),
     ],
 )
 def test_the_rest_a_model_gets_depends_on_the_quota(detail: str, seconds: float) -> None:
@@ -306,3 +310,93 @@ def test_every_hosted_provider_can_be_built() -> None:
         build_provider("openai", "key", "m")
     with pytest.raises(ProviderError, match="LLM_API_KEY"):
         build_provider("gemini", "", "m")
+
+
+# ---------------------------------------------------------- a second company
+def two_companies(handler: Handler, main: str = "g1,g2,g3") -> OpenAICompatibleProvider:
+    """Gemini, with Groq as backup, both answered by ``handler``."""
+    backup = build_backup("groq", "groq-key", "q-large,q-small")
+    assert isinstance(backup, OpenAICompatibleProvider)
+    client = build_provider("gemini", "gemini-key", main)
+    assert isinstance(client, OpenAICompatibleProvider)
+    client._client = httpx.Client(transport=httpx.MockTransport(handler))
+    client._retry_delay = 0
+    return client.with_backup(backup)
+
+
+def asked_for(request: httpx.Request) -> tuple[str, str, str]:
+    key = request.headers["authorization"].removeprefix("Bearer ")
+    return request.url.host, key, json.loads(request.content)["model"]
+
+
+def test_the_other_company_answers_when_the_first_is_used_up() -> None:
+    asked: list[tuple[str, str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(asked_for(request))
+        if "googleapis" in request.url.host:
+            return httpx.Response(429, text="requests per day limit exceeded")
+        return reply("Answer [S1].")
+
+    client = two_companies(handler)
+    assert "".join(client.stream("s", "u")) == "Answer [S1]."
+    google, groq = "generativelanguage.googleapis.com", "api.groq.com"
+    assert asked == [
+        (google, "gemini-key", "g1"),
+        (google, "gemini-key", "g2"),
+        (groq, "groq-key", "q-large"),
+    ]
+    # The third Gemini model is still tried before the question is given up.
+    assert [m["model"] for m in client.availability()] == ["g1", "g2", "q-large", "q-small", "g3"]
+
+
+def test_a_rejected_key_leaves_the_question_to_the_other_company() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(asked_for(request)[2])
+        if "googleapis" in request.url.host:
+            return httpx.Response(401, text="API key not valid")
+        return reply("Answer [S1].")
+
+    assert "".join(two_companies(handler).stream("s", "u")) == "Answer [S1]."
+    assert asked == ["g1", "q-large"]
+
+
+def test_both_companies_refusing_is_reported() -> None:
+    asked: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        asked.append(asked_for(request)[2])
+        return httpx.Response(401, text="API key not valid")
+
+    with pytest.raises(ProviderError, match="401"):
+        list(two_companies(handler).stream("s", "u"))
+    assert asked == ["g1", "q-large", "q-small"]
+
+
+def test_only_the_backup_gets_a_shortened_request() -> None:
+    sent: dict[str, dict[str, Any]] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        sent[body["model"]] = body
+        return httpx.Response(503) if body["model"] != "q-large" else reply("Answer [S1].")
+
+    long = "x" * 60_000
+    client = two_companies(handler)
+    assert "".join(client.stream("s", long, shorten=lambda n: "y" * n)) == "Answer [S1]."
+    assert sent["g1"]["messages"][1]["content"] == long
+    assert sent["g1"]["reasoning_effort"] == "minimal"
+    groq = sent["q-large"]
+    prompt = sum(len(m["content"]) for m in groq["messages"])
+    assert set(groq["messages"][1]["content"]) == {"y"}
+    assert prompt / 3.6 + groq["max_tokens"] < 8000  # Groq's free allowance per minute
+    assert groq["reasoning_effort"] == "low"
+
+
+def test_side_jobs_use_the_smaller_backup_model() -> None:
+    client = two_companies(lambda _request: reply("x"))
+    order = [m["model"] for m in client.hurried(5).availability()]
+    assert order == ["g1", "g2", "q-small", "q-large", "g3"]
+    assert [m["model"] for m in client.availability()] == ["g1", "g2", "q-large", "q-small", "g3"]

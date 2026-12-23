@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -12,6 +12,7 @@ from src.api.main import Services
 from src.config import Settings
 from src.db.session import Database
 from src.generation.providers import (
+    OpenAICompatibleProvider,
     ProviderError,
     StubProvider,
     UnavailableProvider,
@@ -33,7 +34,13 @@ class Ranker:
         self.reply = reply
         self.prompts: list[str] = []
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+    def stream(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        second_look: bool = False,
+        shorten: Callable[[int], str] | None = None,
+    ) -> Iterator[str]:
         self.prompts.append(user_prompt)
         yield from (self.reply[:5], self.reply[5:])
 
@@ -93,3 +100,39 @@ def test_both_images_run_the_same_versions() -> None:
     assert {k: v for k, v in light.items() if k in full and full[k] != v} == {}
     # tokenizers comes with fastembed in the full image.
     assert set(light) - set(full) == {"tokenizers"}
+
+
+def test_ranking_for_a_small_allowance_shortens_every_passage_alike() -> None:
+    class Small(Ranker):
+        def stream(
+            self,
+            system_prompt: str,
+            user_prompt: str,
+            second_look: bool = False,
+            shorten: Callable[[int], str] | None = None,
+        ) -> Iterator[str]:
+            assert shorten is not None
+            yield from super().stream(system_prompt, shorten(3000))
+
+    model = Small('{"2": 9}')
+    LanguageModelReranker(model).score("Who?", ["a" * 5000, "b" * 5000, "c" * 5000])
+    (prompt,) = model.prompts
+    assert 2900 < len(prompt) <= 3000
+    assert prompt.count("a" * 900) == prompt.count("b" * 900) == prompt.count("c" * 900) == 1
+
+
+def test_the_backup_company_needs_only_its_key(settings: Settings) -> None:
+    def models(**changes: str) -> list[str]:
+        chosen = {"llm_provider": "gemini", "llm_api_key": "g", "llm_backup_api_key": "b"}
+        provider = Services._provider(dataclasses.replace(settings, **{**chosen, **changes}))
+        if not isinstance(provider, OpenAICompatibleProvider):
+            return [provider.name]
+        return [f"{m['provider']}:{m['model'].split('-')[0]}" for m in provider.availability()]
+
+    both = models()
+    assert both[0].startswith("gemini:") and "groq:openai/gpt" in both
+    assert all(m.startswith("gemini:") for m in models(llm_backup_api_key=""))
+    assert all(m.startswith("groq:") for m in models(llm_api_key=""))
+    assert all(m.startswith("gemini:") for m in models(llm_backup_provider="unheard-of"))
+    assert models(llm_api_key="", llm_backup_api_key="") == ["unavailable"]
+    assert models(llm_provider="stub") == ["stub"]

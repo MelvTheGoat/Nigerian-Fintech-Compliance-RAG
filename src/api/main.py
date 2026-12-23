@@ -44,7 +44,7 @@ from starlette.concurrency import run_in_threadpool
 from src import __version__
 from src.api.limits import BodySizeLimit, RateLimiter, SecurityHeaders
 from src.api.schemas import AskRequest, FeedbackRequest, SearchRequest, SyncRequest
-from src.config import Settings, get_settings
+from src.config import PROVIDER_DEFAULT_MODELS, Settings, get_settings
 from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.db.models import Chunk as ChunkRow
 from src.db.models import CorpusEvent, Document, Feedback, SyncRun, status_condition
@@ -56,6 +56,7 @@ from src.generation.providers import (
     OpenAICompatibleProvider,
     ProviderError,
     UnavailableProvider,
+    build_backup,
     build_provider,
 )
 from src.guardrails.input_guard import check_question
@@ -139,20 +140,7 @@ class Services:
             )
         else:
             db = get_database(settings.database_url)
-        try:
-            provider: LLMProvider = build_provider(
-                settings.llm_provider,
-                settings.llm_api_key,
-                settings.resolved_model,
-                base_url=settings.llm_base_url,
-                temperature=settings.llm_temperature,
-                max_tokens=settings.llm_max_tokens,
-                timeout=settings.llm_timeout_seconds,
-                reasoning_effort=settings.llm_reasoning_effort,
-            )
-        except ProviderError as exc:
-            logger.warning("language model unavailable: %s", exc)
-            provider = UnavailableProvider(exc)
+        provider = cls._provider(settings)
         index = IndexManager(
             db,
             settings,
@@ -168,6 +156,45 @@ class Services:
             reranker_factory=lambda: cls._reranker(settings, provider),
         )
         return cls(settings, db, index, provider, published=published)
+
+    @staticmethod
+    def _provider(settings: Settings) -> LLMProvider:
+        """The language models: the main company's, then the backup's."""
+        main: LLMProvider
+        try:
+            main = build_provider(
+                settings.llm_provider,
+                settings.llm_api_key,
+                settings.resolved_model,
+                base_url=settings.llm_base_url,
+                temperature=settings.llm_temperature,
+                max_tokens=settings.llm_max_tokens,
+                timeout=settings.llm_timeout_seconds,
+                reasoning_effort=settings.llm_reasoning_effort,
+            )
+        except ProviderError as exc:
+            logger.warning("language model unavailable: %s", exc)
+            main = UnavailableProvider(exc)
+        if not settings.llm_backup_api_key or settings.llm_provider == "stub":
+            return main
+        company = settings.llm_backup_provider
+        try:
+            backup = build_backup(
+                company,
+                settings.llm_backup_api_key,
+                settings.llm_backup_model or PROVIDER_DEFAULT_MODELS.get(company, ""),
+                base_url=settings.llm_backup_base_url,
+                temperature=settings.llm_temperature,
+                timeout=settings.llm_timeout_seconds,
+            )
+        except ProviderError as exc:
+            logger.warning("backup language model unavailable: %s", exc)
+            return main
+        if isinstance(main, OpenAICompatibleProvider) and isinstance(
+            backup, OpenAICompatibleProvider
+        ):
+            return main.with_backup(backup)
+        return backup
 
     @staticmethod
     def _reranker(settings: Settings, provider: LLMProvider) -> Reranker | None:

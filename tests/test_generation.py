@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 
 from src.constants import INSUFFICIENT_CONTEXT_MARKER
@@ -82,7 +82,11 @@ class _TwoMinds:
         self.looks: list[bool] = []
 
     def stream(
-        self, system_prompt: str, user_prompt: str, second_look: bool = False
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        second_look: bool = False,
+        shorten: Callable[[int], str] | None = None,
     ) -> Iterator[str]:
         self.looks.append(second_look)
         yield self.second if second_look else INSUFFICIENT_CONTEXT_MARKER
@@ -105,7 +109,11 @@ def test_a_refusal_nobody_could_confirm_is_reported_as_a_failure(
 ) -> None:
     class Alone(_TwoMinds):
         def stream(
-            self, system_prompt: str, user_prompt: str, second_look: bool = False
+            self,
+            system_prompt: str,
+            user_prompt: str,
+            second_look: bool = False,
+            shorten: Callable[[int], str] | None = None,
         ) -> Iterator[str]:
             if second_look:
                 raise ProviderError("down", "Please ask again.")
@@ -124,3 +132,14 @@ def test_what_changed_a_document_is_shown_to_the_model_even_when_it_is_in_force(
     prompt = build_user_prompt("Tier 1?", [dataclasses.replace(passage, chunk=chunk)])
     assert "Status: in force" in prompt
     assert "(Note: Limits replaced.)" in prompt
+
+
+def test_a_prompt_with_a_size_limit_keeps_the_best_passages(index_manager: IndexManager) -> None:
+    passages = index_manager.search("data breach", top_k=4)
+    whole = build_user_prompt("Who must be told?", passages)
+    shorter = build_user_prompt("Who must be told?", passages, max_chars=len(whole) - 1)
+    assert "### SOURCE S3 |" in shorter
+    assert "### SOURCE S4 |" not in shorter
+    assert "Valid citation markers: S1, S2, S3." in shorter
+    least = build_user_prompt("Who must be told?", passages, max_chars=10)
+    assert "### SOURCE S1 |" in least and "Who must be told?" in least

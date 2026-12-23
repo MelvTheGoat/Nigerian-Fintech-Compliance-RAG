@@ -171,7 +171,9 @@ Gemini (`gemini-3.5-flash-lite`), or any OpenAI-compatible endpoint, chosen with
 `LLM_PROVIDER`. Each default has stand-in models. One of them is asked as well
 when the first has not started within a second, and whichever starts first
 writes the answer; they also take over when it is overloaded, over its quota or
-withdrawn. An answer that breaks off part-way is written again. Search, sources and the
+withdrawn. With `LLM_BACKUP_API_KEY`, the models of a second company (Groq by
+default) stand in as well, for when all of the first one's are out of reach.
+An answer that breaks off part-way is written again. Search, sources and the
 document library keep working if no language model is available.
 
 ---

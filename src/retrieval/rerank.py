@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Protocol
 
@@ -86,7 +86,13 @@ class TextModel(Protocol):
 
     model: str
 
-    def stream(self, system_prompt: str, user_prompt: str) -> Iterator[str]:
+    def stream(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        second_look: bool = False,
+        shorten: Callable[[int], str] | None = None,
+    ) -> Iterator[str]:
         """Stream a completion."""
         ...
 
@@ -135,11 +141,20 @@ class LanguageModelReranker:
         """
         if not passages:
             return []
-        listing = "\n\n".join(
-            f"[{n}] {text[:_PASSAGE_CHARS]}" for n, text in enumerate(passages, start=1)
+
+        def prompt(passage_chars: int) -> str:
+            listing = "\n\n".join(
+                f"[{n}] {text[:passage_chars]}" for n, text in enumerate(passages, start=1)
+            )
+            return f"QUESTION: {query}\n\nPASSAGES:\n\n{listing}\n\nQUESTION: {query}\n\nJSON:"
+
+        def shorten(max_chars: int) -> str:
+            # Rather the start of every passage than some passages unseen.
+            return prompt(max(0, (max_chars - len(prompt(0))) // len(passages)))
+
+        reply = collect(
+            self.provider.stream(_RANKING_PROMPT, prompt(_PASSAGE_CHARS), shorten=shorten)
         )
-        prompt = f"QUESTION: {query}\n\nPASSAGES:\n\n{listing}\n\nQUESTION: {query}\n\nJSON:"
-        reply = collect(self.provider.stream(_RANKING_PROMPT, prompt))
         found = re.search(r"\{.*\}", reply, re.DOTALL)
         if found is None:
             raise ValueError(f"not a ranking: {reply[:80]!r}")

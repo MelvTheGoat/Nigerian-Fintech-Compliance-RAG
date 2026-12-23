@@ -179,12 +179,17 @@ def build_user_prompt(
     question: str,
     passages: list[RetrievedPassage],
     history: list[dict[str, str]] | None = None,
+    max_chars: int | None = None,
 ) -> str:
     """Assemble the user message: conversation, passages, then the question.
 
     Passages come before the question so the model reads the evidence first,
-    which reduces the urge to answer from memory.
+    which reduces the urge to answer from memory. With ``max_chars``, the last
+    passages are left out until the message fits; the first always stays.
     """
+    if max_chars is not None:
+        while len(passages) > 1 and len(build_user_prompt(question, passages, history)) > max_chars:
+            passages = passages[:-1]
     conversation = ""
     if history:
         conversation = (
