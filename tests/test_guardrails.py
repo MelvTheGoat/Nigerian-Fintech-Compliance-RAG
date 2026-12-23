@@ -147,3 +147,9 @@ def test_pii_is_scrubbed_from_answers() -> None:
     verdict = check_answer("Contact ada@example.com for details [S1].", ["S1"])
     assert "ada@example.com" not in verdict.text
     assert verdict.pii_redacted
+
+
+def test_line_numbers_added_to_a_marker_are_dropped() -> None:
+    verdict = check_answer("Register [S3†L1-L7][S1†L2, S2†L9].", ["S1", "S2", "S3"])
+    assert verdict.text == "Register [S3][S1][S2]."
+    assert verdict.cited_markers == ["S1", "S2", "S3"]

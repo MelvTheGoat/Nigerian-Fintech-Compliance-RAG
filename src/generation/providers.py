@@ -116,6 +116,9 @@ _BUSY_STATUS = {408, 429, 500, 502, 503, 504, 529}
 _LEAST_EFFORT = "low"
 #: The least each company's default models accept, tried first.
 _DEFAULT_EFFORTS = {"gemini": "minimal", "groq": "low"}
+#: Models that need a setting of their own, by the start of their id. This one can
+#: skip reasoning, which would use up most of what it may write in a minute.
+_MODEL_EFFORTS = {"qwen/": "none"}
 _EFFORT_REFUSED = re.compile(r"thinking.level|reasoning.effort", re.IGNORECASE)
 #: How long to leave a model alone after it reports a used-up quota, unless the
 #: reply says how long, or that the quota is a daily one.
@@ -123,11 +126,11 @@ _REST_SECONDS = 30.0
 _DAILY_REST_SECONDS = 900.0
 _DAILY_QUOTA = re.compile(r"per ?day", re.IGNORECASE)
 _RETRY_IN = re.compile(
-    r"(?:retry|again) in (?:(\d+)h ?)?(?:(\d+)m ?)?(?:([\d.]+) ?s)", re.IGNORECASE
+    r"(?:retry|again) in (?:(\d+)h ?)?(?:(\d+)m ?(?!s))?(?:([\d.]+) ?(ms|s))", re.IGNORECASE
 )
 #: Further tries once every model was asked, and the longest wait for one.
 _REPEATS = 3
-_LONGEST_WAIT_SECONDS = 12.0
+_LONGEST_WAIT_SECONDS = 20.0
 #: How long a model may stay silent before a stand-in is asked as well, for
 #: providers that are not given a shorter time.
 _BACKUP_AFTER_SECONDS = 20.0
@@ -208,7 +211,9 @@ def _rest_after(detail: str) -> float:
     stated = _RETRY_IN.search(detail)
     if stated is None:
         return _REST_SECONDS
-    hours, minutes, seconds = (float(part or 0) for part in stated.groups())
+    hours, minutes, seconds = (float(part or 0) for part in stated.groups()[:3])
+    if stated.group(4).lower() == "ms":
+        seconds /= 1000
     return min(hours * 3600 + minutes * 60 + seconds, _DAILY_REST_SECONDS)
 
 
@@ -257,7 +262,11 @@ class OpenAICompatibleProvider:
         ]
         self.model = self.models[0].id
         self._temperature = temperature
-        self._efforts = dict.fromkeys(self.models, reasoning_effort)
+        self._efforts = {
+            m: next((e for start, e in _MODEL_EFFORTS.items() if m.id.startswith(start)), "")
+            or reasoning_effort
+            for m in self.models
+        }
         self._resting: dict[_Model, float] = {}
         self._retry_delay = retry_delay
         self._backup_after = backup_after
@@ -290,7 +299,11 @@ class OpenAICompatibleProvider:
         Raises:
             ProviderError: On any transport or API error.
         """
-        others = [*self.models[1:], self.models[0]]
+        # Whoever is first in line now most likely gave, or will give, the first
+        # answer, so another opinion or attempt starts with somebody else.
+        now = time.monotonic()
+        first = next((m for m in self.models if self._resting.get(m, 0.0) <= now), self.models[0])
+        others = [*(m for m in self.models if m != first), first]
         models = others if second_look else self.models
         try:
             yield from self._first_to_answer(models, system_prompt, user_prompt, shorten)
@@ -329,13 +342,13 @@ class OpenAICompatibleProvider:
     def hurried(self, give_up_after: float) -> OpenAICompatibleProvider:
         """The same provider, for work not worth waiting for past a time limit.
 
-        It shares the connections and what is known about each model. A backup
-        company's models are asked in reverse, so that this work does not use
-        up the allowance of the one that should write the answer.
+        It shares the connections and what is known about each model. Of a
+        backup company only the last model is asked, so that this work does not
+        use up the small allowances of those that should write the answer.
         """
         other = copy.copy(self)
-        backups = [m for m in self.models if m.company != self.name]
-        other.models = [backups.pop() if m.company != self.name else m for m in self.models]
+        spared = [m for m in self.models if m.company != self.name][:-1]
+        other.models = [m for m in self.models if m not in spared]
         other._give_up_after = give_up_after
         return other
 

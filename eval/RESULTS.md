@@ -97,3 +97,22 @@ set-up answered all 20 in-scope and all 29 everyday questions from the right
 rule and declined the 3 off-topic ones. For most of that run the first model
 was over its daily quota, so many of the answers came from the stand-in,
 `gemini-3.1-flash-lite`.
+
+## The backup company
+
+With `LLM_BACKUP_API_KEY`, Groq's models answer when Gemini's cannot. They were
+given 9 in-scope questions and 2 off-topic ones, mostly from the graded set,
+with `gpt-oss-20b` ranking the results. Groq's free plan allows few questions a
+minute, so this is a smaller sample than the others.
+
+| | `gpt-oss-120b` | `qwen3.8-27b` |
+|---|---|---|
+| Right answer | 8 of 9 | 8 of 9 |
+| Off-topic question declined | 2 of 2 | 2 of 2 |
+| Median time to a full answer | 0.8 s | 2.3 s |
+
+The first model's miss was a question it wrongly declined, which the second
+one answered; the second one's was a rate limit, not a wrong answer. It ran
+with reasoning on, which has since been turned off for it to save allowance;
+2 in-scope questions and 1 off-topic one were then answered correctly in about
+a second.

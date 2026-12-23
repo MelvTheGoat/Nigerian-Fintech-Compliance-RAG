@@ -271,6 +271,7 @@ def test_a_model_over_its_quota_is_left_alone_for_a_while() -> None:
         ("too many requests", 30),
         ("on tokens per minute (TPM): Limit 8000. Please try again in 7.66s.", 7.66),
         ("on requests per hour. Please try again in 1m2.5s.", 62.5),
+        ("on tokens per minute (TPM): Limit 8000. Please try again in 870ms.", 0.87),
     ],
 )
 def test_the_rest_a_model_gets_depends_on_the_quota(detail: str, seconds: float) -> None:
@@ -395,10 +396,10 @@ def test_only_the_backup_gets_a_shortened_request() -> None:
     assert groq["reasoning_effort"] == "low"
 
 
-def test_side_jobs_use_the_smaller_backup_model() -> None:
+def test_side_jobs_leave_the_backup_models_that_write_alone() -> None:
     client = two_companies(lambda _request: reply("x"))
     order = [m["model"] for m in client.hurried(5).availability()]
-    assert order == ["g1", "g2", "q-small", "q-large", "g3"]
+    assert order == ["g1", "g2", "q-small", "g3"]
     assert [m["model"] for m in client.availability()] == ["g1", "g2", "q-large", "q-small", "g3"]
 
 
@@ -422,3 +423,14 @@ def test_typographic_marks_are_made_plain() -> None:
         lambda _request: reply("2\u202f% \u3010S1|\u3011[\u200bS2\u3011 e\u2011money")
     )
     assert "".join(client.stream("s", "u")) == "2 % [S1][S2] e-money"
+
+
+def test_the_second_opinion_comes_from_another_model_of_the_backup_too() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "googleapis" in request.url.host:
+            return httpx.Response(429, text="requests per day limit exceeded")
+        return reply(asked_for(request)[2])
+
+    client = two_companies(handler)
+    assert "".join(client.stream("s", "u")) == "q-large"
+    assert "".join(client.stream("s", "u", second_look=True)) == "q-small"

@@ -50,11 +50,11 @@ minute and 500 a day when this was written (December 2026); past that, the
 stand-in models take over. When none of them can rank within six seconds, the
 answer is written from more of the unranked results.
 
-With a Groq key, two of Groq's models are asked after the first two of
-Gemini's. They have an allowance of their own, but a small one: the free plan
-counts text, 8,000 tokens a minute and 200,000 a day for each model. That is
-about one question a minute and 30 to 40 a day, so it covers a bad spell at
-Google, not a busy site.
+With a Groq key, three of Groq's models are asked after the first two of
+Gemini's. They have an allowance of their own, but a small one: in December
+2026 the free plan allowed each model 100 requests and 200,000 tokens a day,
+and 8,000 tokens a minute. That is two to four questions a minute and roughly
+80 a day, so it covers a bad day at Google, not a busy site.
 
 ---
 

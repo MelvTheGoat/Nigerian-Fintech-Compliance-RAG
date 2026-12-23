@@ -21,6 +21,8 @@ from src.constants import INSUFFICIENT_CONTEXT_MARKER
 from src.guardrails.pii import redact_pii
 
 _CITATION_RE = re.compile(r"\[(S\d{1,2})\]")
+#: Line numbers some models add to a marker: "[S3†L1-L7]".
+_LINES_RE = re.compile(r"(\bS\d{1,2})\s*†[^\],;]*")
 _GROUPED_RE = re.compile(r"\[S\d{1,2}(?:\s*[,;]\s*S\d{1,2})+\]")
 
 REFUSAL_MESSAGE = (
@@ -83,6 +85,7 @@ def check_answer(answer: str, valid_markers: list[str]) -> OutputVerdict:
     if INSUFFICIENT_CONTEXT_MARKER in text:
         return OutputVerdict(text=REFUSAL_MESSAGE, is_refusal=True, flags=["refusal"])
 
+    text = _LINES_RE.sub(r"\1", text)
     # Models often group markers ("[S1, S3]"); split them so each is checked.
     text = _GROUPED_RE.sub(lambda m: "".join(f"[{x}]" for x in re.findall(r"S\d{1,2}", m[0])), text)
 
