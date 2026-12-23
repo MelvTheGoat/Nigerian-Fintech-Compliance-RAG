@@ -400,3 +400,25 @@ def test_side_jobs_use_the_smaller_backup_model() -> None:
     order = [m["model"] for m in client.hurried(5).availability()]
     assert order == ["g1", "g2", "q-small", "q-large", "g3"]
     assert [m["model"] for m in client.availability()] == ["g1", "g2", "q-large", "q-small", "g3"]
+
+
+def test_a_request_too_large_for_one_model_does_not_put_it_out_of_use() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if asked_for(request)[2] == "q-small":
+            return reply("Answer [S1].")
+        if "googleapis" in request.url.host:
+            return httpx.Response(429, text="requests per day limit exceeded")
+        return httpx.Response(429, text="Request too large on input tokens per minute: Limit 7000")
+
+    client = two_companies(handler, "g1")
+    assert "".join(client.stream("s", "u")) == "Answer [S1]."
+    resting = {m["model"]: m["resting_seconds"] for m in client.availability()}
+    assert resting["g1"] > 60
+    assert resting["q-large"] == 0
+
+
+def test_typographic_marks_are_made_plain() -> None:
+    client = provider(
+        lambda _request: reply("2\u202f% \u3010S1|\u3011[\u200bS2\u3011 e\u2011money")
+    )
+    assert "".join(client.stream("s", "u")) == "2 % [S1][S2] e-money"

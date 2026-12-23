@@ -29,7 +29,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from src.textutils import RESTART
+from src.textutils import RESTART, plain_marks
 
 logger = logging.getLogger(__name__)
 
@@ -137,13 +137,17 @@ _STALLED_SECONDS = 30.0
 _QUICK_PROVIDERS = {"gemini": 1.0, "groq": 1.0}
 #: Nor does a visitor wait longer than this for one of them to start.
 _QUICK_LIMIT_SECONDS = 40.0
-#: What one request to a backup company may come to, in tokens. Groq's free plan
-#: allows each model 8,000 a minute and refuses a request that exceeds them.
-_REQUEST_TOKENS = {"groq": 7800}
-#: Characters per token, on the low side so that a request is not underestimated.
+#: The longest prompt a backup company is sent, in tokens. Groq's free plan allows
+#: each model 8,000 a minute, of which one takes only 7,000 of prompt and 1,000 of
+#: answer, and refuses a request that exceeds them on its own.
+_PROMPT_TOKENS = {"groq": 6200}
+#: Characters per token. Measured at 3.9 to 4.2 for these prompts; lower here so
+#: that a prompt full of figures and references is not underestimated.
 _CHARS_PER_TOKEN = 3.6
-#: Room for the answer within that. Answers take a few hundred tokens.
-_BACKUP_ANSWER_TOKENS = 1500
+#: The longest answer a backup writes. The longest seen took about 520.
+_BACKUP_ANSWER_TOKENS = 1000
+#: A request that no amount of waiting makes acceptable.
+_TOO_LARGE = re.compile(r"request too large", re.IGNORECASE)
 #: Reused connections skip a handshake, which is slow on a small server.
 _KEEP_CONNECTION_SECONDS = 100.0
 
@@ -169,18 +173,17 @@ class _Model:
     base_url: str
     api_key: str = field(repr=False)
     max_tokens: int
-    #: Tokens a request may come to, answer included; 0 for no limit.
-    request_tokens: int = 0
+    #: Tokens a prompt may come to; 0 for no limit.
+    prompt_tokens: int = 0
 
     def __str__(self) -> str:
         return self.id
 
     def room(self, system_prompt: str) -> int | None:
         """Characters left for the user prompt, ``None`` for any number."""
-        if not self.request_tokens:
+        if not self.prompt_tokens:
             return None
-        prompt_tokens = self.request_tokens - self.max_tokens
-        return max(0, int(prompt_tokens * _CHARS_PER_TOKEN) - len(system_prompt))
+        return max(0, int(self.prompt_tokens * _CHARS_PER_TOKEN) - len(system_prompt))
 
 
 class _Race:
@@ -224,7 +227,7 @@ class OpenAICompatibleProvider:
         reasoning_effort: str = "",
         retry_delay: float = 1.0,
         backup_after: float = _BACKUP_AFTER_SECONDS,
-        request_tokens: int = 0,
+        prompt_tokens: int = 0,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         """Configure the provider.
@@ -244,13 +247,12 @@ class OpenAICompatibleProvider:
             retry_delay: Pause before asking a busy model again, in seconds.
             backup_after: Seconds without a word before the next model is
                 asked too. Whichever starts first writes the answer.
-            request_tokens: Tokens one request may come to, answer included;
-                0 for no limit.
+            prompt_tokens: Tokens one prompt may come to; 0 for no limit.
             transport: HTTP transport override, for tests.
         """
         self.name = name
         self.models = [
-            _Model(m.strip(), name, base_url.rstrip("/"), api_key, max_tokens, request_tokens)
+            _Model(m.strip(), name, base_url.rstrip("/"), api_key, max_tokens, prompt_tokens)
             for m in ([part for part in model.split(",") if part.strip()] or [""])
         ]
         self.model = self.models[0].id
@@ -532,6 +534,8 @@ class OpenAICompatibleProvider:
                     reducible = response.status_code == 400 and effort not in ("", _LEAST_EFFORT)
                     if reducible and _EFFORT_REFUSED.search(detail):
                         raise _EffortRefusedError(message)
+                    if _TOO_LARGE.search(detail):
+                        raise ProviderError(message)
                     if response.status_code == 429:
                         self._resting[model] = time.monotonic() + _rest_after(detail)
                     # Providers retire models: 404, or 400 "decommissioned".
@@ -557,7 +561,7 @@ class OpenAICompatibleProvider:
                     if not choices:
                         continue
                     finish = choices[0].get("finish_reason") or finish
-                    delta = (choices[0].get("delta") or {}).get("content")
+                    delta = plain_marks((choices[0].get("delta") or {}).get("content") or "")
                     if delta:
                         started = True
                         yield delta
@@ -738,7 +742,7 @@ def build_provider(
     timeout: float = 60,
     reasoning_effort: str = "",
     backup_after: float | None = None,
-    request_tokens: int = 0,
+    prompt_tokens: int = 0,
 ) -> LLMProvider:
     """Construct the configured provider.
 
@@ -753,7 +757,7 @@ def build_provider(
         reasoning_effort: For models that reason before answering.
         backup_after: Seconds of silence before a stand-in is asked as well;
             ``None`` for the provider's usual time.
-        request_tokens: Tokens one request may come to; 0 for no limit.
+        prompt_tokens: Tokens one prompt may come to; 0 for no limit.
 
     Returns:
         A provider implementing :class:`LLMProvider`.
@@ -789,7 +793,7 @@ def build_provider(
             # Gemini models reason before answering by default, which delays
             # the first word by seconds; quoting passages does not need it.
             reasoning_effort=reasoning_effort or _DEFAULT_EFFORTS.get(provider, ""),
-            request_tokens=request_tokens,
+            prompt_tokens=prompt_tokens,
             backup_after=_QUICK_PROVIDERS.get(provider, _BACKUP_AFTER_SECONDS)
             if backup_after is None
             else backup_after,
@@ -818,5 +822,5 @@ def build_backup(
         temperature=temperature,
         max_tokens=_BACKUP_ANSWER_TOKENS,
         timeout=timeout,
-        request_tokens=_REQUEST_TOKENS.get(provider.lower().strip(), 0),
+        prompt_tokens=_PROMPT_TOKENS.get(provider.lower().strip(), 0),
     )

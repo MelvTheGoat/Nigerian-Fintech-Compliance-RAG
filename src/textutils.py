@@ -41,6 +41,28 @@ def content_words(text: str, min_length: int = 3) -> set[str]:
     return words
 
 
+#: Characters some models write for plain ones. Source markers are only
+#: recognised in square brackets, and an invisible character inside one, or
+#: inside a figure, keeps it from being found or copied.
+_PLAIN = str.maketrans(
+    {
+        "\u3010": "[",
+        "\u3011": "]",
+        "\u200b": None,
+        "\u2060": None,
+        "\ufeff": None,
+        "\u00a0": " ",
+        "\u202f": " ",
+        "\u2011": "-",
+    }
+)
+
+
+def plain_marks(text: str) -> str:
+    """``text`` with ordinary brackets, spaces and hyphens."""
+    return text.translate(_PLAIN)
+
+
 class _Restart(str):
     """See :data:`RESTART`."""
 
